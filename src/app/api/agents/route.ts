@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { listAgents, registerAgent, getAgent, agentIdFor } from "@/lib/agents";
 import { getPrincipal } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import type { AgentProfile } from "@/lib/types";
 
 /**
@@ -35,6 +36,15 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "Sign in required to register an agent." },
         { status: 401 },
+      );
+    }
+
+    // Cost guard — agent mutations are storage writes like wiki writes.
+    const rl = await enforceRateLimit("wiki", principal.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before making more agent changes." },
+        { status: 429 },
       );
     }
 
