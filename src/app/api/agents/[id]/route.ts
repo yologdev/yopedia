@@ -10,6 +10,7 @@ import type { UpdateAgentOptions } from "@/lib/agents";
 import { listReadableWikiPages } from "@/lib/wiki";
 import { getPrincipal } from "@/lib/auth";
 import { getErrorMessage } from "@/lib/errors";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -86,6 +87,16 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
         { status: 401 },
       );
     }
+
+    // Cost guard — agent mutations are storage writes like wiki writes.
+    const rl = await enforceRateLimit("wiki", principal.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before making more agent changes." },
+        { status: 429 },
+      );
+    }
+
     // Owns-or-403; also resolves whether the agent exists at all.
     const existing = await assertCanMutateAgent(id, principal.handle);
     if (!existing) {
@@ -139,6 +150,15 @@ export async function PUT(req: Request, { params }: RouteParams) {
       return NextResponse.json(
         { error: "Sign in required to update an agent." },
         { status: 401 },
+      );
+    }
+
+    // Cost guard — agent mutations are storage writes like wiki writes.
+    const rl = await enforceRateLimit("wiki", principal.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before making more agent changes." },
+        { status: 429 },
       );
     }
 

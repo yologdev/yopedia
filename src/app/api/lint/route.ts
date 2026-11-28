@@ -3,6 +3,7 @@ import { lint, ALL_CHECK_TYPES } from "@/lib/lint";
 import { getErrorMessage } from "@/lib/errors";
 import { getPrincipal } from "@/lib/auth";
 import { isOwnerHandle } from "@/lib/owner";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import type { LintOptions, LintIssue } from "@/lib/types";
 import { logger } from "@/lib/logger";
 
@@ -13,8 +14,17 @@ export async function POST(req: NextRequest) {
   try {
     // Lint is an owner-only admin tool.
     const principal = await getPrincipal();
-    if (!isOwnerHandle(principal?.handle)) {
+    if (!principal || !isOwnerHandle(principal.handle)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    // Cost guard — lint triggers LLM calls (same budget as reconcile).
+    const rl = await enforceRateLimit("reconcile", principal.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before running more lint checks." },
+        { status: 429 },
+      );
     }
 
     let options: LintOptions | undefined;

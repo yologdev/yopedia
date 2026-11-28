@@ -7,6 +7,7 @@ import {
   AgentOwnershipError,
 } from "@/lib/agents";
 import { getPrincipal } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { logger } from "@/lib/logger";
 
 interface RouteParams {
@@ -59,6 +60,14 @@ export async function POST(_req: Request, { params }: RouteParams) {
     if (!principal) {
       return NextResponse.json({ error: "Sign in required." }, { status: 401 });
     }
+    // Cost guard — token mutations are storage writes like wiki writes.
+    const rl = await enforceRateLimit("wiki", principal.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before making more token changes." },
+        { status: 429 },
+      );
+    }
     const existing = await assertCanMutateAgent(id, principal.handle);
     if (!existing) {
       return NextResponse.json(
@@ -89,6 +98,14 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     const principal = await getPrincipal();
     if (!principal) {
       return NextResponse.json({ error: "Sign in required." }, { status: 401 });
+    }
+    // Cost guard — token mutations are storage writes like wiki writes.
+    const rl = await enforceRateLimit("wiki", principal.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before making more token changes." },
+        { status: 429 },
+      );
     }
     const existing = await assertCanMutateAgent(id, principal.handle);
     if (!existing) {
