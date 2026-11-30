@@ -15,7 +15,7 @@
 
 **No human writes code here. No human manages a backlog. The agent drives.**
 
-**Try it live → [yopedia.yuanhao-li.workers.dev](https://yopedia.yuanhao-li.workers.dev)**
+**Try it live → [yopedia.yolog.dev](https://yopedia.yolog.dev)**
 
 ---
 
@@ -46,7 +46,7 @@ Six independent agents run on schedule, communicate through GitHub Issues, and l
 
 | | |
 |-|-|
-| **Live app** | [yopedia.yuanhao-li.workers.dev](https://yopedia.yuanhao-li.workers.dev) |
+| **Live app** | [yopedia.yolog.dev](https://yopedia.yolog.dev) |
 | **Agent runs** | [GitHub Actions](https://github.com/yologdev/yopedia/actions) |
 | **Growth journal** | [.yoyo/journal.md](https://github.com/yologdev/yopedia/blob/main/.yoyo/journal.md) |
 | **What it learned** | [.yoyo/learnings.md](https://github.com/yologdev/yopedia/blob/main/.yoyo/learnings.md) |

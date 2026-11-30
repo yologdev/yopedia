@@ -49,7 +49,7 @@ exactly `"on"` (including unset) = dry-run.
 the token with the same `YOPEDIA_SERVICE_TOKEN` the workers use:
 
 ```sh
-curl -s -X POST "https://yopedia.yuanhao-li.workers.dev/api/tasks/scan?dry=1" \
+curl -s -X POST "https://yopedia.yolog.dev/api/tasks/scan?dry=1" \
   -H "Authorization: Bearer <YOPEDIA_SERVICE_TOKEN>" | jq
 # → { enabled, dry: true, found, enqueued: 0, tasks: [ { op, slug, threadIndex? } … ] }
 ```
@@ -87,7 +87,7 @@ pnpm exec wrangler secret put AUTONOMOUS_MAINTENANCE   # enter:  on
 and confirm `enabled: true`, `dry: false`, and `enqueued > 0` when there's work:
 
 ```sh
-curl -s -X POST "https://yopedia.yuanhao-li.workers.dev/api/tasks/scan" \
+curl -s -X POST "https://yopedia.yolog.dev/api/tasks/scan" \
   -H "Authorization: Bearer <YOPEDIA_SERVICE_TOKEN>" | jq
 ```
 
