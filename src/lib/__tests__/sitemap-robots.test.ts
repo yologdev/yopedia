@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { SITE_URL } from "@/lib/constants";
 
 // ---------------------------------------------------------------------------
 // Mock the commons index — we only need getCommonsIndex for sitemap
@@ -43,14 +44,14 @@ describe("sitemap", () => {
 
     // Static pages: /, /about, /wiki
     expect(result.length).toBe(3 + entries.length);
-    expect(result[0].url).toBe("https://yopedia.yolog.dev/");
-    expect(result[1].url).toBe("https://yopedia.yolog.dev/about");
-    expect(result[2].url).toBe("https://yopedia.yolog.dev/wiki");
+    expect(result[0].url).toBe(`${SITE_URL}/`);
+    expect(result[1].url).toBe(`${SITE_URL}/about`);
+    expect(result[2].url).toBe(`${SITE_URL}/wiki`);
 
     // Dynamic wiki pages
-    expect(result[3].url).toBe("https://yopedia.yolog.dev/wiki/typescript");
+    expect(result[3].url).toBe(`${SITE_URL}/wiki/typescript`);
     expect(result[3].lastModified).toBe("2025-06-01T00:00:00Z");
-    expect(result[4].url).toBe("https://yopedia.yolog.dev/wiki/rust");
+    expect(result[4].url).toBe(`${SITE_URL}/wiki/rust`);
     expect(result[4].lastModified).toBe("2025-07-15T12:00:00Z");
   });
 
@@ -67,7 +68,7 @@ describe("sitemap", () => {
 
     const result = await sitemap();
     const page = result.find(
-      (r) => r.url === "https://yopedia.yolog.dev/wiki/no-date",
+      (r) => r.url === `${SITE_URL}/wiki/no-date`,
     );
     expect(page).toBeDefined();
     expect(page!.lastModified).toBeUndefined();
@@ -100,7 +101,7 @@ describe("robots", () => {
   it("returns robots config allowing /wiki/ and disallowing private paths", () => {
     const result = robots();
 
-    expect(result.sitemap).toBe("https://yopedia.yolog.dev/sitemap.xml");
+    expect(result.sitemap).toBe(`${SITE_URL}/sitemap.xml`);
     expect(result.rules).toBeDefined();
 
     const rules = Array.isArray(result.rules) ? result.rules : [result.rules];

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { resolveSharedUrl, buildBookmarklet, hostOf } from "../share-target";
+import { SITE_URL } from "@/lib/constants";
 import manifest from "@/app/manifest";
 
 describe("resolveSharedUrl", () => {
@@ -41,22 +42,22 @@ describe("resolveSharedUrl", () => {
 
 describe("buildBookmarklet", () => {
   it("opens the given origin's /save with the encoded current url + title", () => {
-    const bm = buildBookmarklet("https://yopedia.yolog.dev");
+    const bm = buildBookmarklet(SITE_URL);
     expect(bm.startsWith("javascript:")).toBe(true);
-    expect(bm).toContain("https://yopedia.yolog.dev/save?url=");
+    expect(bm).toContain(`${SITE_URL}/save?url=`);
     expect(bm).toContain("encodeURIComponent(location.href)");
     expect(bm).toContain("encodeURIComponent(document.title)");
     expect(bm).toContain("window.open(");
   });
 
   it("strips a trailing slash from the origin (no double slash before /save)", () => {
-    expect(buildBookmarklet("https://yopedia.yolog.dev/")).toContain(
-      "https://yopedia.yolog.dev/save?url=",
+    expect(buildBookmarklet(`${SITE_URL}/`)).toContain(
+      `${SITE_URL}/save?url=`,
     );
   });
 
   it("produces a syntactically valid javascript: body (catches quote/paren slips)", () => {
-    const body = buildBookmarklet("https://yopedia.yolog.dev").replace(/^javascript:/, "");
+    const body = buildBookmarklet(SITE_URL).replace(/^javascript:/, "");
     // If a future edit unbalances a quote/paren, this throws at parse time —
     // something substring matching can't catch.
     expect(() => new Function(body)).not.toThrow();

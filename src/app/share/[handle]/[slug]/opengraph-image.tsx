@@ -4,6 +4,7 @@ import { decodeSlug } from "@/lib/slugify";
 import { readWikiPageWithFrontmatter, tenantForOwner } from "@/lib/wiki";
 import { canReadFrontmatter } from "@/lib/authz";
 import { str } from "@/lib/share-url";
+import { SITE_URL } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 
 // Per-page OG card. Rendered at REQUEST time (a slug is created after build, so
@@ -19,7 +20,7 @@ export const contentType = "image/png";
 // header for this: it's client-controlled, so a spoofed Host would aim the font
 // subrequest at an arbitrary origin and feed those bytes to Satori. localhost is
 // allowed only so local `wrangler dev` can serve the font.
-const SITE_ORIGIN = "https://yopedia.yolog.dev";
+const SITE_ORIGIN = SITE_URL;
 
 // The node-constellation mark, inline so the image is self-contained (mirrors
 // the root opengraph-image).
@@ -155,7 +156,7 @@ export default async function ShareOgImage({
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 24 }}>
           <div style={{ width: 13, height: 13, borderRadius: 7, background: "#4d6bfe" }} />
-          <span style={{ color: "#756f62" }}>yopedia.yolog.dev</span>
+          <span style={{ color: "#756f62" }}>{new URL(SITE_URL).host}</span>
           <span style={{ marginLeft: "auto", color: "#a59e8d" }}>growing in public</span>
         </div>
       </div>

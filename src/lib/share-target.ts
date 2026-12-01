@@ -27,7 +27,7 @@ export function resolveSharedUrl(
  * opens yopedia's `/save` in a small popup, passing the current tab's URL + title.
  * The popup loads on yopedia's OWN origin, so the user's existing session cookie
  * authenticates the save — no token, no CORS. Generated from the live origin so it
- * always points at wherever yopedia is served (e.g. yopedia.yolog.dev).
+ * always points at wherever yopedia is served (see SITE_URL in constants.ts).
  */
 /**
  * Display host for a URL — the hostname without a leading `www.`, or the raw
