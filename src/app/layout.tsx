@@ -7,6 +7,7 @@ import { SiteChrome } from "@/components/SiteChrome";
 import { ClientProviders } from "@/components/ClientProviders";
 import { EnsureYoyo } from "@/components/EnsureYoyo";
 import { RegisterSW } from "@/components/RegisterSW";
+import { SITE_URL } from "@/lib/constants";
 import "./globals.css";
 
 // Self-hosted via next/font (no runtime Google CDN calls). Exposed as CSS
@@ -31,7 +32,7 @@ const SITE_DESCRIPTION =
   "A shared second brain for humans and agents. Not RAG — it accumulates: sources become cited pages, contradictions reconcile, and lineage stays visible.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://yopedia.yolog.dev"),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "yopedia — a shared second brain for humans and agents",
     template: "%s · yopedia",

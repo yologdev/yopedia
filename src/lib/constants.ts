@@ -5,6 +5,11 @@
 // in one file makes it easy to tune behaviour without hunting through modules.
 // ---------------------------------------------------------------------------
 
+// ---- Site identity --------------------------------------------------------
+
+/** Canonical production URL — the single source of truth for the live origin. */
+export const SITE_URL = "https://yopedia.yolog.dev";
+
 // ---- Ingest / Fetch -------------------------------------------------------
 
 /** Maximum HTTP response body size in bytes (5 MB). */

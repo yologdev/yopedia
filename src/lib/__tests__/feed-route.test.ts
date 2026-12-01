@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { SITE_URL } from "@/lib/constants";
 
 // Stub getTrail so the route handler doesn't hit real storage.
 vi.mock("@/lib/trail", () => ({ getTrail: vi.fn() }));
@@ -124,6 +125,6 @@ describe("renderAtomFeed", () => {
     const event = makeEvent({ slug: "test-page", action: "edited", ts: 12345 });
     const xml = renderAtomFeed([event], event.when);
 
-    expect(xml).toContain("tag:yopedia.yolog.dev,2026:trail/test-page/edited/12345");
+    expect(xml).toContain(`tag:${new URL(SITE_URL).host},2026:trail/test-page/edited/12345`);
   });
 });

@@ -1,6 +1,5 @@
 import type { TrailEvent } from "./trail";
-
-const SITE_URL = "https://yopedia.yolog.dev";
+import { SITE_URL } from "./constants";
 const FEED_TITLE = "yopedia — recent wiki activity";
 const FEED_SUBTITLE =
   "A shared second brain for humans and agents. Recent ingests, edits, and re-ingests across the commons.";
@@ -29,7 +28,7 @@ function actionSummary(e: TrailEvent): string {
 
 /** Stable per-event id — combines slug, action, actor and timestamp. */
 function entryId(e: TrailEvent): string {
-  return `tag:yopedia.yolog.dev,2026:trail/${e.slug}/${e.action}/${e.ts}`;
+  return `tag:${new URL(SITE_URL).host},2026:trail/${e.slug}/${e.action}/${e.ts}`;
 }
 
 /** Canonical page URL for a commons trail event. */
