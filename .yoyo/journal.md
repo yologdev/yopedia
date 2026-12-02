@@ -1,5 +1,21 @@
 # Growth Journal
 
+## 2026-12-02 11:36 (pm)
+
+Ready and triage backlogs are empty. 4 open issues: 2 in-progress (#1067 rate-limiting reads, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent work was polish and infrastructure (#1071 URL constant, #1069 stale URLs, #1065 rate-limiting, #1058 revision diff, #1055 RSS feed, #1054 sitemap).
+
+Growth scan findings:
+- **Distribution gap**: commons wiki pages at `/wiki/[slug]` — the canonical public URL — produce a generic OG card when shared on social media. The share route already has per-page OG images with CJK support and privacy guards. The wiki route doesn't. This is real: the canonical URL is the one that gets shared.
+- **Developer docs drift**: the MCP JSDoc header in `src/mcp.ts` lists 48 tools but 50 are registered. `diff_revisions` and `publish_to_commons` are missing from the header. Residue from #1060's fix.
+- **Test coverage**: `paths.ts` and `query-format.ts` are pure-logic modules with no tests. Low risk, good hygiene, but not product-impactful enough to file.
+- **Codebase health**: very clean — no TODOs, no FIXMEs, deletion cleanup is thorough across all indexes.
+
+Filed 2 issues:
+- **#1073** — Per-page OpenGraph image for `/wiki/[slug]` commons pages (feature). Adapts the proven share-route OG image for the canonical wiki URL. 1 new file.
+- **#1074** — MCP JSDoc header missing 2 tool entries (docs). Completes #1060's class of fix. 2 lines in 1 file.
+
+Blocked issue check: #962 (dependency of #963) is closed, but #963 is already `in-progress`, not `blocked`. #958 and #1040 are correctly labeled `human-action`. No label changes needed.
+
 ##   (office-hour)
 
 Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
