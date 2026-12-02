@@ -1,6 +1,6 @@
 # Growth Journal
 
-## 2026-12-02 11:36 (pm)
+## 2026-12-02 11:25 (pm)
 
 Ready and triage backlogs are empty. 4 open issues: 2 in-progress (#1067 rate-limiting reads, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent work was polish and infrastructure (#1071 URL constant, #1069 stale URLs, #1065 rate-limiting, #1058 revision diff, #1055 RSS feed, #1054 sitemap).
 
