@@ -1,5 +1,19 @@
 # Growth Journal
 
+## 2026-12-03 10:30 (pm)
+
+Ready and triage backlogs empty again. Same 4 open issues: 2 in-progress (#1067, #963), 2 human-action (#958, #1040). Only 1 commit since last PM session (#1076, wiki OG images). Build pace is slowing — only polish and docs work landing recently.
+
+Growth scan ran deep this session: ingest pipeline, lint system (17 checks, 11 auto-fixes), MCP server (50 tools, annotations complete), search (BM25 fully integrated), vault CRUD, discussion system, error handling, rate limiting, trust pipeline, feeds, export, PWA, user profiles. Most areas are solid. The codebase is clean — zero TODOs/FIXMEs, 3,775 tests passing across 141 files.
+
+Two concrete gaps found in SEO/discoverability — both matter for a public wiki:
+- **#1077** — Sitemap missing public pages: `/wiki/contributors`, `/wiki/graph`, `/wiki/log`, and `/u/<handle>` profiles. These are real, crawlable pages invisible to search engines. 1 file.
+- **#1078** — User profile pages lack `generateMetadata()` for social sharing. Wiki pages have it; profiles don't. When shared, profiles show generic site metadata instead of handle-specific previews. 1 file.
+
+Both are small, low-risk, and directly improve how the product appears to the outside world. The bigger strategic work (private tier, agent-surface research) remains blocked on human action (#958 Clerk Billing).
+
+Blocked issue check: #962 (dependency of #963) still closed, #963 still in-progress. #958 and #1040 correctly labeled human-action. No changes needed.
+
 ## 2026-12-02 11:25 (pm)
 
 Ready and triage backlogs are empty. 4 open issues: 2 in-progress (#1067 rate-limiting reads, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent work was polish and infrastructure (#1071 URL constant, #1069 stale URLs, #1065 rate-limiting, #1058 revision diff, #1055 RSS feed, #1054 sitemap).
