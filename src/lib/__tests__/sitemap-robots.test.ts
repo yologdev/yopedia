@@ -9,15 +9,26 @@ vi.mock("@/lib/commons", () => ({
   getCommonsIndex: vi.fn(),
 }));
 
+vi.mock("@/lib/contributor-index", () => ({
+  getContributorIndex: vi.fn(),
+}));
+
 import { getCommonsIndex } from "@/lib/commons";
 import type { CommonsEntry } from "@/lib/commons";
+import { getContributorIndex } from "@/lib/contributor-index";
+import type { ContributorIndex } from "@/lib/contributor-index";
 import sitemap from "@/app/sitemap";
 import robots from "@/app/robots";
 
 const mockGetCommonsIndex = getCommonsIndex as ReturnType<typeof vi.fn>;
+const mockGetContributorIndex = getContributorIndex as ReturnType<typeof vi.fn>;
+
+/** Number of static pages in the sitemap (/, /about, /wiki, /wiki/contributors, /wiki/graph, /wiki/log). */
+const STATIC_COUNT = 6;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockGetContributorIndex.mockResolvedValue(null);
 });
 
 describe("sitemap", () => {
@@ -42,17 +53,20 @@ describe("sitemap", () => {
 
     const result = await sitemap();
 
-    // Static pages: /, /about, /wiki
-    expect(result.length).toBe(3 + entries.length);
+    // Static pages: /, /about, /wiki, /wiki/contributors, /wiki/graph, /wiki/log
+    expect(result.length).toBe(STATIC_COUNT + entries.length);
     expect(result[0].url).toBe(`${SITE_URL}/`);
     expect(result[1].url).toBe(`${SITE_URL}/about`);
     expect(result[2].url).toBe(`${SITE_URL}/wiki`);
+    expect(result[3].url).toBe(`${SITE_URL}/wiki/contributors`);
+    expect(result[4].url).toBe(`${SITE_URL}/wiki/graph`);
+    expect(result[5].url).toBe(`${SITE_URL}/wiki/log`);
 
     // Dynamic wiki pages
-    expect(result[3].url).toBe(`${SITE_URL}/wiki/typescript`);
-    expect(result[3].lastModified).toBe("2025-06-01T00:00:00Z");
-    expect(result[4].url).toBe(`${SITE_URL}/wiki/rust`);
-    expect(result[4].lastModified).toBe("2025-07-15T12:00:00Z");
+    expect(result[6].url).toBe(`${SITE_URL}/wiki/typescript`);
+    expect(result[6].lastModified).toBe("2025-06-01T00:00:00Z");
+    expect(result[7].url).toBe(`${SITE_URL}/wiki/rust`);
+    expect(result[7].lastModified).toBe("2025-07-15T12:00:00Z");
   });
 
   it("handles entries without an updated date", async () => {
@@ -78,7 +92,63 @@ describe("sitemap", () => {
     mockGetCommonsIndex.mockResolvedValue([]);
 
     const result = await sitemap();
-    expect(result.length).toBe(3);
+    expect(result.length).toBe(STATIC_COUNT);
+  });
+
+  it("includes /wiki/contributors, /wiki/graph, and /wiki/log as static entries", async () => {
+    mockGetCommonsIndex.mockResolvedValue([]);
+
+    const result = await sitemap();
+    const urls = result.map((r) => r.url);
+    expect(urls).toContain(`${SITE_URL}/wiki/contributors`);
+    expect(urls).toContain(`${SITE_URL}/wiki/graph`);
+    expect(urls).toContain(`${SITE_URL}/wiki/log`);
+  });
+
+  it("includes /u/<handle> entries when contributors exist", async () => {
+    mockGetCommonsIndex.mockResolvedValue([]);
+    const idx: ContributorIndex = {
+      authors: {
+        alice: {
+          editCount: 5,
+          pagesEdited: ["page-a"],
+          commentCount: 2,
+          threadsCreated: 1,
+          firstSeen: "2025-01-01T00:00:00Z",
+          lastSeen: "2025-06-01T00:00:00Z",
+          revertCount: 0,
+          disputedPageCount: 0,
+          citedPageCount: 0,
+        },
+        bob: {
+          editCount: 3,
+          pagesEdited: ["page-b"],
+          commentCount: 0,
+          threadsCreated: 0,
+          firstSeen: "2025-02-01T00:00:00Z",
+          lastSeen: "2025-05-01T00:00:00Z",
+          revertCount: 0,
+          disputedPageCount: 0,
+          citedPageCount: 0,
+        },
+      },
+      totals: { revisionCount: 8, contributorCount: 2 },
+    };
+    mockGetContributorIndex.mockResolvedValue(idx);
+
+    const result = await sitemap();
+    const urls = result.map((r) => r.url);
+    expect(urls).toContain(`${SITE_URL}/u/alice`);
+    expect(urls).toContain(`${SITE_URL}/u/bob`);
+  });
+
+  it("omits /u/ entries when contributor index is null", async () => {
+    mockGetCommonsIndex.mockResolvedValue([]);
+    mockGetContributorIndex.mockResolvedValue(null);
+
+    const result = await sitemap();
+    const profileUrls = result.filter((r) => r.url.includes("/u/"));
+    expect(profileUrls.length).toBe(0);
   });
 
   it("caps output at 50,000 URLs", async () => {
@@ -92,7 +162,7 @@ describe("sitemap", () => {
     mockGetCommonsIndex.mockResolvedValue(bigList);
 
     const result = await sitemap();
-    // 3 static + 50,000 dynamic = 50,003 → capped to 50,000
+    // 6 static + 50,000 dynamic = 50,006 → capped to 50,000
     expect(result.length).toBe(50_000);
   });
 });
