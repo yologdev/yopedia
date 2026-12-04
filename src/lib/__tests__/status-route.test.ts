@@ -56,7 +56,7 @@ const providerStub = () => ({
 function pageIndexStub(
   entries: Record<string, { sourceCount?: number; [k: string]: unknown }>,
 ) {
-  return entries as Awaited<ReturnType<typeof getPageIndex>>;
+  return entries as unknown as Awaited<ReturnType<typeof getPageIndex>>;
 }
 
 /** Contributor index stub. */
@@ -80,7 +80,7 @@ function contribIndexStub(
   return {
     authors,
     totals: { revisionCount, contributorCount },
-  } as Awaited<ReturnType<typeof getContributorIndex>>;
+  } as unknown as Awaited<ReturnType<typeof getContributorIndex>>;
 }
 
 /** Discuss-stats index stub. */
