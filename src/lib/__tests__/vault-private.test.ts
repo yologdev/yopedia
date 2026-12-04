@@ -18,7 +18,7 @@ vi.mock("@/lib/auth", () => ({
 const mockCanSetPrivate = vi.fn(async () => false);
 
 vi.mock("@/lib/authz", () => ({
-  canSetPrivate: (...args: unknown[]) => mockCanSetPrivate(...args),
+  canSetPrivate: (...args: Parameters<typeof mockCanSetPrivate>) => mockCanSetPrivate(...args),
 }));
 
 import { POST } from "@/app/api/vaults/route";

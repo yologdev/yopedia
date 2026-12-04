@@ -620,7 +620,7 @@ describe("searchWikiContent quality fields", () => {
       confidence: 0.85,
       disputed: true,
       expiry: "2030-06-15",
-    });
+    }, "");
     await writeWikiPage("quality-page", fmAll + "\n# Quality Page\n\nSome quality content about testing.");
     // Page with no quality fields
     await writeWikiPage("plain-page", "# Plain Page\n\nSome plain content about testing.");
@@ -651,7 +651,7 @@ describe("searchWikiContent quality fields", () => {
     const fm = serializeFrontmatter({
       title: "Confident Page",
       confidence: 0.42,
-    });
+    }, "");
     await writeWikiPage("confident-page", fm + "\n# Confident Page\n\nContent about neurons.");
     await updateIndex([
       { title: "Confident Page", slug: "confident-page", summary: "Confident test." },
@@ -1287,7 +1287,7 @@ describe("fuzzySearchWikiContent quality fields", () => {
       confidence: 0.3,
       disputed: true,
       expiry: "2025-01-01",
-    });
+    }, "");
     await writeWikiPage("disputed-topic", fm + "\n# Disputed Topic\n\nThis is about transformers architecture.");
     await updateIndex([
       { title: "Disputed Topic", slug: "disputed-topic", summary: "Disputed test." },
