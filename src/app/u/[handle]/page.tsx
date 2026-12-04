@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { listReadableWikiPages, isArtifactType, tenantForOwner } from "@/lib/wiki";
 import { slugsForOwner } from "@/lib/search";
@@ -9,6 +10,7 @@ import { decodeSlug } from "@/lib/slugify";
 import { buildContributorProfile } from "@/lib/contributors";
 import { belongsInCommons } from "@/lib/commons";
 import { getOwnerTrail } from "@/lib/trail";
+import { profileHref } from "@/lib/links";
 import { Trail } from "@/components/Trail";
 import { ProfileBlogIndex } from "@/components/ProfileBlogIndex";
 
@@ -17,6 +19,39 @@ function trustLabel(score: number): string {
   if (score >= 0.7) return "Established";
   if (score >= 0.3) return "Growing";
   return "New";
+}
+
+/**
+ * Profile-specific metadata for social sharing.  Returns a neutral title/description
+ * for every handle — we intentionally avoid checking whether the handle exists so
+ * the metadata endpoint is not an existence oracle.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ handle: string }>;
+}): Promise<Metadata> {
+  const { handle: encoded } = await params;
+  const handle = decodeSlug(encoded);
+  const url = profileHref(handle);
+  const title = `@${handle}`;
+  const description = `Public profile for ${handle} on yopedia.`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description,
+      url,
+      type: "profile",
+    },
+    twitter: {
+      card: "summary",
+      title,
+      description,
+    },
+  };
 }
 
 function StatCell({ label, value }: { label: string; value: string | number }) {
