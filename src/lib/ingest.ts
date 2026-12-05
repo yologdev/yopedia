@@ -1356,7 +1356,12 @@ async function attachIngestTrigger(
     typeof frontmatter.content_hash === "string"
       ? frontmatter.content_hash
       : undefined;
-  updateSourceIndexForPage(slug, url, hash);
+  updateSourceIndexForPage(
+    slug,
+    url,
+    hash,
+    typeof frontmatter.sources === "string" ? frontmatter.sources : undefined,
+  );
 
   // Record a ledger entry so dedup'd ingests appear in /api/ingest/history.
   const now = new Date().toISOString();
@@ -1909,6 +1914,7 @@ export async function ingest(
     slug,
     typeof frontmatter.source_url === "string" ? frontmatter.source_url : undefined,
     hash,
+    typeof frontmatter.sources === "string" ? frontmatter.sources : undefined,
   );
 
   // When this ingest left the page disputed (a source contradicts it), open a
