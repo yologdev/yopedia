@@ -15,7 +15,8 @@ import {
 } from "../source-index";
 import { writeWikiPage, ensureDirectories, updateIndex } from "../wiki";
 import { serializeFrontmatter } from "../frontmatter";
-import type { IndexEntry } from "../types";
+import { serializeSources } from "../sources";
+import type { IndexEntry, SourceEntry } from "../types";
 
 import { _resetStorage } from "../storage";
 
@@ -64,7 +65,7 @@ afterEach(async () => {
 async function createPage(
   slug: string,
   title: string,
-  opts: { source_url?: string; content_hash?: string } = {},
+  opts: { source_url?: string; content_hash?: string; sources?: SourceEntry[] } = {},
 ): Promise<void> {
   const fm: Record<string, string> = {
     created: "2026-01-01",
@@ -72,6 +73,7 @@ async function createPage(
   };
   if (opts.source_url !== undefined) fm.source_url = opts.source_url;
   if (opts.content_hash !== undefined) fm.content_hash = opts.content_hash;
+  if (opts.sources !== undefined) fm.sources = serializeSources(opts.sources);
 
   const content = serializeFrontmatter(fm, `# ${title}\n\nContent about ${title}.`);
   await writeWikiPage(slug, content);
@@ -134,6 +136,39 @@ describe("buildSourceIndex", () => {
     expect(index.byUrl.has("index")).toBeFalsy();
     expect(index.byUrl.has("log")).toBeFalsy();
   });
+
+  it("indexes URLs from sources[] array", async () => {
+    await createPage("react", "React", {
+      source_url: "https://react.dev",
+      sources: [
+        { type: "url", url: "https://react.dev", fetched: "2026-01-01", triggered_by: "system" },
+        { type: "url", url: "https://reactjs.org/docs", fetched: "2026-01-02", triggered_by: "system" },
+      ],
+    });
+    const index = await buildSourceIndex();
+    expect(index.byUrl.get("https://react.dev")).toBe("react");
+    expect(index.byUrl.get("https://reactjs.org/docs")).toBe("react");
+  });
+
+  it("skips text-paste sentinel in sources[]", async () => {
+    await createPage("notes", "Notes", {
+      sources: [
+        { type: "text", url: "text-paste", fetched: "2026-01-01", triggered_by: "system" },
+      ],
+    });
+    const index = await buildSourceIndex();
+    expect(index.byUrl.size).toBe(0);
+  });
+
+  it("skips non-URL values in sources[]", async () => {
+    await createPage("notes", "Notes", {
+      sources: [
+        { type: "wiki-ref", url: "some-slug", fetched: "2026-01-01", triggered_by: "system" },
+      ],
+    });
+    const index = await buildSourceIndex();
+    expect(index.byUrl.size).toBe(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -157,6 +192,21 @@ describe("resolveSourceUrl", () => {
   it("returns null for empty string", async () => {
     const result = await resolveSourceUrl("");
     expect(result).toBeNull();
+  });
+
+  it("resolves a URL that appears only in sources[], not in source_url", async () => {
+    await createPage("react", "React", {
+      source_url: "https://react.dev",
+      sources: [
+        { type: "url", url: "https://react.dev", fetched: "2026-01-01", triggered_by: "system" },
+        { type: "url", url: "https://legacy.reactjs.org/blog", fetched: "2026-01-05", triggered_by: "user1" },
+      ],
+    });
+    resetSourceIndex();
+
+    // The secondary URL is in sources[] but not source_url
+    const result = await resolveSourceUrl("https://legacy.reactjs.org/blog");
+    expect(result).toBe("react");
   });
 });
 
@@ -548,6 +598,29 @@ describe("updateSourceIndexForPage", () => {
     updateSourceIndexForPage("notes", undefined, "");
     const index = await getSourceIndex();
     expect(index.byHash.size).toBe(0);
+  });
+
+  it("indexes URLs from sourcesRaw parameter", async () => {
+    await buildSourceIndex();
+    const sourcesJson = JSON.stringify([
+      { type: "url", url: "https://react.dev", fetched: "2026-01-01", triggered_by: "system" },
+      { type: "url", url: "https://reactjs.org/docs", fetched: "2026-01-02", triggered_by: "system" },
+    ]);
+    updateSourceIndexForPage("react", "https://react.dev", undefined, sourcesJson);
+
+    expect(await resolveSourceUrl("https://react.dev")).toBe("react");
+    expect(await resolveSourceUrl("https://reactjs.org/docs")).toBe("react");
+  });
+
+  it("skips text-paste and non-URL entries in sourcesRaw", async () => {
+    await buildSourceIndex();
+    const sourcesJson = JSON.stringify([
+      { type: "text", url: "text-paste", fetched: "2026-01-01", triggered_by: "system" },
+      { type: "wiki-ref", url: "some-slug", fetched: "2026-01-01", triggered_by: "system" },
+    ]);
+    updateSourceIndexForPage("notes", undefined, undefined, sourcesJson);
+    const index = await getSourceIndex();
+    expect(index.byUrl.size).toBe(0);
   });
 });
 

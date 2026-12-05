@@ -13,6 +13,7 @@
 // from-frontmatter approach of `alias-index.ts`.
 
 import { listWikiPages, tryReadWikiPageWithFrontmatter } from "./wiki";
+import { parseSources } from "./sources";
 
 // ---------------------------------------------------------------------------
 // Types + singleton
@@ -151,6 +152,24 @@ export async function buildSourceIndex(): Promise<SourceIndex> {
     if (typeof url === "string" && url.trim() !== "" && url !== "text-paste") {
       index.byUrl.set(normalizeUrl(url), entry.slug);
     }
+
+    // Also index URLs from the structured sources[] array so secondary
+    // sources (from merges, multi-source synthesis, etc.) are dedup-covered.
+    const sources = parseSources(
+      page.frontmatter.sources as string | string[] | undefined,
+    );
+    for (const s of sources) {
+      if (s.url && s.url.trim() !== "" && s.url !== "text-paste") {
+        try {
+          // Only index real http(s) URLs — skip sentinels like "upload"
+          new URL(s.url);
+          index.byUrl.set(normalizeUrl(s.url), entry.slug);
+        } catch {
+          // Not a parseable URL — skip
+        }
+      }
+    }
+
     const hash = page.frontmatter.content_hash;
     if (typeof hash === "string" && hash.trim() !== "") {
       index.byHash.set(hash, entry.slug);
@@ -192,11 +211,16 @@ export async function resolveContentHash(hash: string): Promise<string | null> {
 /**
  * Update the cached index after a page write. No-op if the index isn't cached
  * yet (it'll be picked up on the next build).
+ *
+ * When `sourcesRaw` is provided, all real URLs from the structured `sources[]`
+ * array are also indexed — covering secondary sources from merges and
+ * multi-source synthesis.
  */
 export function updateSourceIndexForPage(
   slug: string,
   sourceUrl: string | undefined,
   contentHash: string | undefined,
+  sourcesRaw?: string | string[],
 ): void {
   if (!cachedIndex) return;
   if (
@@ -206,6 +230,22 @@ export function updateSourceIndexForPage(
   ) {
     cachedIndex.byUrl.set(normalizeUrl(sourceUrl), slug);
   }
+
+  // Index URLs from the structured sources[] array
+  if (sourcesRaw !== undefined) {
+    const sources = parseSources(sourcesRaw);
+    for (const s of sources) {
+      if (s.url && s.url.trim() !== "" && s.url !== "text-paste") {
+        try {
+          new URL(s.url);
+          cachedIndex.byUrl.set(normalizeUrl(s.url), slug);
+        } catch {
+          // Not a parseable URL — skip
+        }
+      }
+    }
+  }
+
   if (typeof contentHash === "string" && contentHash.trim() !== "") {
     cachedIndex.byHash.set(contentHash, slug);
   }
