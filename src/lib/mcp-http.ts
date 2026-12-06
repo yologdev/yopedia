@@ -75,6 +75,7 @@ import { mergePages } from "@/lib/merge";
 import { readWikiPage, readWikiPageWithFrontmatter, listReadableWikiPages } from "@/lib/wiki";
 import { canWriteFrontmatter, canReadFrontmatter } from "@/lib/authz";
 import { addToVault, vaultOwnedBy } from "@/lib/vault";
+import { SKILLS_EXTENSION_ID, listSkillEntries, getSkillByUri, readSkillResource } from "@/lib/skills";
 import { getAgent, agentIdFor, assertCanMutateAgent } from "@/lib/agents";
 import { logger } from "@/lib/logger";
 import type { Principal } from "@/lib/auth";
@@ -1212,7 +1213,11 @@ export async function dispatchMcp(
     case "server/discover":
       return ok(id, {
         supportedVersions: [MCP_PROTOCOL_VERSION, "2025-06-18"],
-        capabilities: { tools: {}, resources: {} },
+        capabilities: {
+          tools: {},
+          resources: {},
+          extensions: { [SKILLS_EXTENSION_ID]: {} },
+        },
         _meta: {
           "io.modelcontextprotocol/serverInfo": MCP_SERVER_INFO,
         },
@@ -1230,7 +1235,11 @@ export async function dispatchMcp(
         : undefined;
       return ok(id, {
         protocolVersion: MCP_PROTOCOL_VERSION,
-        capabilities: { tools: {}, resources: {} },
+        capabilities: {
+          tools: {},
+          resources: {},
+          extensions: { [SKILLS_EXTENSION_ID]: {} },
+        },
         serverInfo: MCP_SERVER_INFO,
         ...(instructions ? { instructions } : {}),
       });
@@ -1279,6 +1288,26 @@ export async function dispatchMcp(
         return ok(id, toolResult(`Error: ${message}`, true));
       }
     }
+    case "skills/list": {
+      const skills = await listSkillEntries();
+      return ok(id, {
+        skills: [...skills],
+        ttlMs: 3600000,
+        cacheScope: "public",
+      });
+    }
+    case "skills/get": {
+      const params = (msg.params ?? {}) as { uri?: string };
+      const uri = params.uri;
+      if (!uri) {
+        return rpcError(id, -32602, "Invalid params: uri is required");
+      }
+      const skill = await getSkillByUri(uri);
+      if (!skill) {
+        return rpcError(id, -32002, `Skill not found: ${uri}`);
+      }
+      return ok(id, { skill });
+    }
     case "resources/list": {
       const entries = await listReadableWikiPages(principal);
       const resources = entries.map((e) => ({
@@ -1292,8 +1321,30 @@ export async function dispatchMcp(
     case "resources/read": {
       const params = (msg.params ?? {}) as { uri?: string };
       const uri = params.uri;
-      if (!uri || !uri.startsWith("wiki://")) {
-        return rpcError(id, -32602, "Invalid params: uri must start with wiki://");
+      if (!uri) {
+        return rpcError(id, -32602, "Invalid params: uri is required");
+      }
+
+      // Skill resource URIs (skill://…) — served from the skill catalog.
+      if (uri.startsWith("skill://")) {
+        const skillResource = await readSkillResource(uri);
+        if (!skillResource) {
+          return rpcError(id, -32002, `Resource not found: ${uri}`);
+        }
+        return ok(id, {
+          contents: [
+            {
+              uri,
+              mimeType: skillResource.mimeType,
+              text: skillResource.text,
+            },
+          ],
+        });
+      }
+
+      // Wiki resource URIs (wiki://…).
+      if (!uri.startsWith("wiki://")) {
+        return rpcError(id, -32602, "Invalid params: uri must start with wiki:// or skill://");
       }
       const slug = uri.slice("wiki://".length);
       if (!slug) {
