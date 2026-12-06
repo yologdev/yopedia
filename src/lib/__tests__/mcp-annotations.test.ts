@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { createMcpServer } from "../../mcp";
 
 // ---------------------------------------------------------------------------
@@ -15,7 +15,7 @@ interface ToolEntry {
 }
 
 function getRegisteredTools(
-  server: ReturnType<typeof createMcpServer>,
+  server: Awaited<ReturnType<typeof createMcpServer>>,
 ): Record<string, ToolEntry> {
   // _registeredTools is private in TypeScript but accessible at runtime
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,8 +23,13 @@ function getRegisteredTools(
 }
 
 describe("MCP tool annotations", () => {
-  const server = createMcpServer();
-  const tools = getRegisteredTools(server);
+  let server: Awaited<ReturnType<typeof createMcpServer>>;
+  let tools: Record<string, ToolEntry>;
+
+  beforeAll(async () => {
+    server = await createMcpServer();
+    tools = getRegisteredTools(server);
+  });
 
   it("registers exactly 50 tools", () => {
     expect(Object.keys(tools)).toHaveLength(50);

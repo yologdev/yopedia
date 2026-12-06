@@ -60,6 +60,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import * as z from "zod/v4";
+import { getSkillCatalog } from "./lib/skills";
 import {
   fuzzySearchWikiContent,
   readWikiPage,
@@ -1702,13 +1703,24 @@ Agents can register with \`seed_agent\` and retrieve their full context (identit
 - Include an \`author\` field on writes so contributions are properly attributed.
 - Include an \`owner\` field on writes to assign page ownership — required for the "Mine" view, private visibility, and the tenant model.`;
 
-export function createMcpServer(): McpServer {
+export async function createMcpServer(): Promise<McpServer> {
   const server = new McpServer({
     name: "yopedia",
     version: "1.0.0",
   }, {
     instructions: SERVER_INSTRUCTIONS,
   });
+
+  // Attach the Skills extension (SEP-2640) — exposes skills/list, skills/get,
+  // and resources/read for the yopedia SKILL.md.
+  try {
+    const catalog = await getSkillCatalog();
+    catalog.attach(server);
+  } catch {
+    // Non-fatal: if the skill file is missing or malformed, the server still
+    // works — it just won't advertise skills.
+    console.error("Warning: could not load skill catalog for MCP Skills extension");
+  }
 
   // search_wiki — Search wiki pages
   server.registerTool("search_wiki", {
@@ -3921,7 +3933,7 @@ export function createMcpServer(): McpServer {
 // ---------------------------------------------------------------------------
 
 async function main(): Promise<void> {
-  const server = createMcpServer();
+  const server = await createMcpServer();
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error("yopedia MCP server running on stdio");

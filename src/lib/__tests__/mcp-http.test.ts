@@ -141,7 +141,7 @@ describe("dispatchMcp — tools/list annotations", () => {
   it("annotations match the stdio server (parity check)", async () => {
     // Import the stdio server and extract its tool annotations.
     const { createMcpServer } = await import("../../mcp");
-    const server = createMcpServer();
+    const server = await createMcpServer();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const stdioTools = (server as any)._registeredTools as Record<string, {
       annotations?: {

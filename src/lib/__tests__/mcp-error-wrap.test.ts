@@ -31,7 +31,7 @@ describe("MCP error wrapping", () => {
   let cleanup: () => Promise<void>;
 
   beforeAll(async () => {
-    const server = createMcpServer();
+    const server = await createMcpServer();
     const [clientTransport, serverTransport] =
       InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);

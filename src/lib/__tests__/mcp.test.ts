@@ -4930,7 +4930,7 @@ describe("mcp.json manifest sync", () => {
 
     // Get registered tools from the server
     // _registeredTools is private in TypeScript but accessible at runtime
-    const server = createMcpServer();
+    const server = await createMcpServer();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const registeredTools = Object.keys((server as any)._registeredTools);
 
