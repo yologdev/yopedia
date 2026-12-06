@@ -7,12 +7,32 @@ import { BrowseClient } from "@/components/BrowseClient";
 export default async function WikiIndex({
   searchParams,
 }: {
-  searchParams: Promise<{ scope?: string; tag?: string | string[] }>;
+  searchParams: Promise<{
+    scope?: string;
+    tag?: string | string[];
+    q?: string | string[];
+    sort?: string | string[];
+    page?: string | string[];
+  }>;
 }) {
-  const { scope: scopeParam, tag: tagRaw } = await searchParams;
+  const {
+    scope: scopeParam,
+    tag: tagRaw,
+    q: qRaw,
+    sort: sortRaw,
+    page: pageRaw,
+  } = await searchParams;
   // A repeated `?tag=a&tag=b` arrives as string[] at runtime despite the type —
   // take the first so the filter never compares against an array.
   const tagParam = Array.isArray(tagRaw) ? tagRaw[0] : tagRaw;
+  const qParam = (Array.isArray(qRaw) ? qRaw[0] : qRaw) ?? "";
+  const sortParam = (Array.isArray(sortRaw) ? sortRaw[0] : sortRaw) ?? "recent";
+  const validSorts = ["recent", "confidence", "sources"] as const;
+  const effectiveSort = validSorts.includes(sortParam as (typeof validSorts)[number])
+    ? (sortParam as "recent" | "confidence" | "sources")
+    : "recent";
+  const pageNum = Math.max(1, parseInt((Array.isArray(pageRaw) ? pageRaw[0] : pageRaw) ?? "1", 10) || 1);
+
   const principal = await getPrincipal();
   const myHandle = principal?.handle ?? null;
 
@@ -25,13 +45,14 @@ export default async function WikiIndex({
   // when viewing one of their own vaults).
   const myVaults = myHandle ? await listVaults(myHandle) : [];
 
-  // First page, server-rendered (no query) — the client takes over from here,
-  // re-fetching `/api/wiki/browse` on every search / sort / tag / page change.
-  const initial = await searchCommons(null, {
+  // Server-rendered initial page — honours all URL params so SSR matches the
+  // bookmarked / shared URL state. The client takes over from here, re-fetching
+  // `/api/wiki/browse` on every search / sort / tag / page change.
+  const initial = await searchCommons(qParam || null, {
     scope: effectiveScope,
     tag: tagParam ?? null,
-    sort: "recent",
-    page: 1,
+    sort: effectiveSort,
+    page: pageNum,
     pageSize: BROWSE_PAGE_SIZE,
     principal,
   });
@@ -61,6 +82,9 @@ export default async function WikiIndex({
       initialDiscussionStats={initial.discussionStats}
       pageSize={BROWSE_PAGE_SIZE}
       initialTag={tagParam ?? null}
+      initialQ={qParam}
+      initialSort={effectiveSort}
+      initialPage={pageNum}
       tenderAgents={tenderAgents}
       lastTended={lastTended}
     />
