@@ -104,8 +104,11 @@ export async function GET() {
     const commons = await getCommonsStats();
     return Response.json({ ...info, commons });
   } catch (err) {
+    logger.error("status", "provider/stats check failed:", err);
+    const detail =
+      process.env.NODE_ENV !== "production" ? String(err) : "Internal error";
     return Response.json(
-      { configured: false, provider: null, model: null, embeddingSupport: false, error: String(err) },
+      { configured: false, provider: null, model: null, embeddingSupport: false, error: detail },
       { status: 500 },
     );
   }

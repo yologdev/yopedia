@@ -198,7 +198,7 @@ describe("GET /api/status", () => {
     expect(json.commons.openThreadCount).toBe(0);
   });
 
-  it("returns 500 when getProviderInfo throws", async () => {
+  it("returns 500 when getProviderInfo throws (non-production: detail exposed)", async () => {
     mockedProviderInfo.mockImplementation(() => {
       throw new Error("config broken");
     });
@@ -208,6 +208,26 @@ describe("GET /api/status", () => {
     const json = await res.json();
     expect(json.configured).toBe(false);
     expect(json.error).toContain("config broken");
+  });
+
+  it("returns 500 with masked error in production mode", async () => {
+    const origEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      mockedProviderInfo.mockImplementation(() => {
+        throw new Error("secret KV binding name /internal/path");
+      });
+
+      const res = await GET();
+      expect(res.status).toBe(500);
+      const json = await res.json();
+      expect(json.configured).toBe(false);
+      expect(json.error).toBe("Internal error");
+      expect(json.error).not.toContain("secret");
+      expect(json.error).not.toContain("/internal/path");
+    } finally {
+      process.env.NODE_ENV = origEnv;
+    }
   });
 
   it("counts sourceCount correctly with missing sourceCount on some entries", async () => {
