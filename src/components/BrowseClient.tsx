@@ -36,6 +36,12 @@ interface BrowseClientProps {
   pageSize: number;
   /** Initial tag filter (from `?tag=` — e.g. a tag chip on an article). */
   initialTag?: string | null;
+  /** Initial search query from `?q=` URL param. */
+  initialQ?: string;
+  /** Initial sort from `?sort=` URL param. */
+  initialSort?: Sort;
+  /** Initial page from `?page=` URL param. */
+  initialPage?: number;
   /** How many agents (besides yoyo) tend the commons — the rail's tender line. */
   tenderAgents: number;
   /** ISO timestamp of the most recent update in the initially-rendered pool
@@ -274,6 +280,9 @@ export function BrowseClient({
   initialDiscussionStats,
   pageSize,
   initialTag,
+  initialQ = "",
+  initialSort = "recent",
+  initialPage = 1,
   tenderAgents,
   lastTended,
 }: BrowseClientProps) {
@@ -287,11 +296,11 @@ export function BrowseClient({
     : null;
   const ownVaultLens = activeVault ?? null;
 
-  const [q, setQ] = useState("");
-  const [debouncedQ, setDebouncedQ] = useState("");
-  const [sort, setSort] = useState<Sort>("recent");
+  const [q, setQ] = useState(initialQ);
+  const [debouncedQ, setDebouncedQ] = useState(initialQ);
+  const [sort, setSort] = useState<Sort>(initialSort);
   const [tag, setTag] = useState<string | null>(initialTag ?? null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initialPage);
 
   const [results, setResults] = useState(initialResults);
   const [total, setTotal] = useState(initialTotal);
@@ -310,6 +319,69 @@ export function BrowseClient({
     const id = setTimeout(() => setDebouncedQ(q), 300);
     return () => clearTimeout(id);
   }, [q]);
+
+  // ── URL sync ──────────────────────────────────────────────────────────
+  // Mirror browse state into the URL bar so bookmarking / sharing / refresh
+  // preserves the current view.  Rules:
+  //   • replaceState for search, sort, tag — avoids polluting history per keystroke
+  //   • pushState for page changes — back-button navigates pages
+  //   • defaults (q="", sort="recent", page=1, no tag) omitted for cleanliness
+  //   • debounced via debouncedQ (already 300ms behind raw q)
+  //   • skip the first mount — the URL already matches the SSR state
+  const urlFirstRun = useRef(true);
+  const prevPageRef = useRef(page);
+  useEffect(() => {
+    if (urlFirstRun.current) {
+      urlFirstRun.current = false;
+      prevPageRef.current = page;
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    // Preserve scope if present (it's a server-navigation concern, not ours)
+    const scope = params.get("scope");
+    const next = new URLSearchParams();
+    if (scope) next.set("scope", scope);
+    if (debouncedQ.trim()) next.set("q", debouncedQ.trim());
+    if (sort !== "recent") next.set("sort", sort);
+    if (tag) next.set("tag", tag);
+    if (page > 1) next.set("page", String(page));
+
+    const qs = next.toString();
+    const url = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+
+    // Only update when the serialised URL actually differs from what's showing.
+    if (url !== `${window.location.pathname}${window.location.search}`) {
+      const pageChanged = page !== prevPageRef.current;
+      if (pageChanged) {
+        window.history.pushState(null, "", url);
+      } else {
+        window.history.replaceState(null, "", url);
+      }
+    }
+    prevPageRef.current = page;
+  }, [debouncedQ, sort, tag, page]);
+
+  // Respond to browser back/forward by reading the URL and updating state.
+  useEffect(() => {
+    const onPopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      const urlQ = params.get("q") ?? "";
+      const urlSort = params.get("sort") ?? "recent";
+      const urlTag = params.get("tag") ?? null;
+      const urlPage = Math.max(1, parseInt(params.get("page") ?? "1", 10) || 1);
+      setQ(urlQ);
+      setDebouncedQ(urlQ);
+      if (urlSort === "recent" || urlSort === "confidence" || urlSort === "sources") {
+        setSort(urlSort);
+      }
+      setTag(urlTag);
+      setPage(urlPage);
+      prevPageRef.current = urlPage;
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+  // ─────────────────────────────────────────────────────────────────────
 
   // Server-driven results: re-fetch whenever the query/sort/tag/page changes.
   // Skip the very first run — the server already rendered page 1 (with any
