@@ -310,6 +310,31 @@ describe("search_wiki", () => {
     expect(match!.fuzzy).toBe(true);
     expect(typeof match!.summary).toBe("string");
   });
+
+  it("includes updated timestamp when present in frontmatter", async () => {
+    await writeTestPage(
+      "fresh-page",
+      "---\nupdated: '2025-06-15'\nconfidence: 0.9\n---\n# Fresh Page\n\nContent about recent discoveries.",
+    );
+    await writeTestPage(
+      "timeless-page",
+      "# Timeless Page\n\nContent with no updated field.",
+    );
+    await writeIndex([
+      { title: "Fresh Page", slug: "fresh-page", summary: "s" },
+      { title: "Timeless Page", slug: "timeless-page", summary: "s" },
+    ]);
+
+    const results = await handleSearchWiki({ query: "content" });
+    const fresh = results.find((r) => r.slug === "fresh-page");
+    const timeless = results.find((r) => r.slug === "timeless-page");
+
+    expect(fresh).toBeDefined();
+    expect(fresh!.updated).toBe("2025-06-15");
+
+    expect(timeless).toBeDefined();
+    expect(timeless!.updated).toBeUndefined();
+  });
 });
 
 // ---------------------------------------------------------------------------
