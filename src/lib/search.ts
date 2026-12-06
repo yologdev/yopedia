@@ -328,17 +328,20 @@ export interface ContentSearchResult {
   disputed?: boolean;
   /** ISO date string for page expiry/review-by, when present */
   expiry?: string;
+  /** ISO date string for when the page was last updated, when present */
+  updated?: string;
 }
 
 /** Extract optional quality-signal fields from already-parsed frontmatter. */
 function qualityFields(
   fm: Record<string, unknown>,
-): Pick<ContentSearchResult, "confidence" | "disputed" | "expiry"> {
-  const out: Pick<ContentSearchResult, "confidence" | "disputed" | "expiry"> =
+): Pick<ContentSearchResult, "confidence" | "disputed" | "expiry" | "updated"> {
+  const out: Pick<ContentSearchResult, "confidence" | "disputed" | "expiry" | "updated"> =
     {};
   if (typeof fm.confidence === "number") out.confidence = fm.confidence;
   if (fm.disputed === true) out.disputed = true;
   if (typeof fm.expiry === "string") out.expiry = fm.expiry;
+  if (typeof fm.updated === "string") out.updated = fm.updated;
   return out;
 }
 
