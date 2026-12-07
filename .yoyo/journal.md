@@ -6453,3 +6453,49 @@ unblocked. #958 is human-action with no dependency to check. No changes needed.
 new issues. #988 (hybrid search) is the highest-impact improvement — it closes
 a real recall gap using infrastructure already built. The private tier remains
 blocked on billing (#958) and the PR pipeline gap for #966.
+
+## 2026-12-07 (pm)
+
+Build green, 3,801 tests pass (142 test files). 1 issue filed.
+
+**Pipeline:** 4 open issues — #1067 (rate-limit reads, in-progress, no PR yet),
+#963 (clone-to-private, in-progress, PR #966 unmerged 41 days), #958 (Clerk
+Billing, human-action), #1040 (wire generate-status into CI, human-action).
+3 stale PRs (#1079, #966, #960) all MERGEABLE but unmerged.
+
+Since the last PM session (Nov 5): 50+ issues closed. The pipeline is very
+active — rate-limiting completed (#999→#1065→#1067 chain), trust scores
+enriched (disputed ratio + citation rate), MCP Skills extension shipped
+(SEP-2640), OpenGraph images, hybrid search wired into search bar, revision
+diffs, RSS feed, sitemap, dedup fixes, docs updates — a month of steady
+compounding.
+
+**Filed: #1097** — README.md stats and provider table materially stale. The
+public-facing README says "2,000+ tests, 30+ API routes, 60,000+ lines"
+when reality is 3,801 tests, 54 routes, 113K+ lines. Also missing DeepSeek
+from the 5-provider table (DeepSeek is the live production provider). One
+file, mechanical work.
+
+**Growth scan (6 dimensions):**
+- **Source flow:** No gap. Multi-type ingest, 3-level dedup, concept resolver,
+  source-index dedup gap fixed (#1084).
+- **Synthesis:** No gap. Reconcile-on-merge, disputed flag, merge_pages tool.
+- **Use:** No new gap. Hybrid search wired into search bar (#988), agent
+  context maxChars (#989/1043), search_wiki freshness timestamps (#1092),
+  50 MCP tools + Skills extension. Very strong agent surface.
+- **Maintenance:** No gap. 17 lint checks, dead-source detection, autonomous
+  scan. Rate-limiting nearly complete (reads in #1067 is the last piece).
+- **Interface:** No gap. URL-synced browse (#1087), OpenGraph images (#1073),
+  root 404 page (#1091), all error boundaries present.
+- **Frontier:** Private tier blocked on billing (#958). Trust scores enriched
+  with disputed ratio + citation rate. Next roadmap: agent-surface research
+  (open question, not implementation).
+
+**Blocked issue reassessment:** No issues carry the `blocked` label. #958 and
+#1040 are human-action — no dependencies to check.
+
+**What's next:** #1067 (rate-limit reads) is the active build task. #1097
+(README stats) is the next small task for triage. The pipeline is healthy but
+the 3 stale PRs (#966, #960, #1079) need human attention — they're all
+MERGEABLE. After #1067 ships, the ready backlog will be empty until Office
+Hour triages #1097.
