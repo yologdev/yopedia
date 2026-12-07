@@ -61,7 +61,7 @@ Can you describe a product in a single prompt and have an AI agent build it — 
 
 We took Karpathy's [LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) (a web app that builds a persistent, interlinked wiki from your raw sources — the anti-RAG), dropped it into a repo, pointed an agent at it, and said go.
 
-55+ sessions later: 60,000+ lines of code, 2,000+ tests, 30+ API routes — and still growing. Full-stack Next.js app with ingest, query, lint, graph view, dark mode, CLI, Docker. Run `pnpm test` for the live count.
+Hundreds of sessions later: 100,000+ lines of code, 3,500+ tests, 50+ API routes — and still growing. Full-stack Next.js app with ingest, query, lint, graph view, dark mode, CLI, Docker. Run `pnpm test` for the live count.
 
 **Now we take it to the next level.** Karpathy's single-agent LLM wiki becomes **yopedia** — a living commons built and maintained not by one agent but by a team of specialized yoyo agents collaborating, with humans steering in between. The anti-RAG wiki, reimagined for the agent age: many minds, one shared brain.
 
@@ -154,7 +154,7 @@ pnpm dev        # http://localhost:3000
 ### Supported LLM providers
 
 The app auto-detects a provider from environment variables. Priority (first match
-wins): **Anthropic -> OpenAI -> Google -> Ollama**. Set `LLM_MODEL` to override the
+wins): **Anthropic -> OpenAI -> Google -> DeepSeek -> Ollama**. Set `LLM_MODEL` to override the
 default model name for the selected provider.
 
 | Provider | Env var | Default model | Notes |
@@ -162,6 +162,7 @@ default model name for the selected provider.
 | Anthropic | `ANTHROPIC_API_KEY=sk-ant-...` | `claude-sonnet-4-20250514` | `@ai-sdk/anthropic` |
 | OpenAI | `OPENAI_API_KEY=sk-...` | `gpt-4o` | `@ai-sdk/openai` |
 | Google | `GOOGLE_GENERATIVE_AI_API_KEY=...` | `gemini-2.0-flash` | `@ai-sdk/google` (Gemini) |
+| DeepSeek | `DEEPSEEK_API_KEY=sk-...` | `deepseek-v4-flash` | OpenAI-compatible endpoint via `@ai-sdk/openai`; production provider on [yopedia.yolog.dev](https://yopedia.yolog.dev) |
 | Ollama | `OLLAMA_BASE_URL=http://localhost:11434/api` and/or `OLLAMA_MODEL=llama3.2` | `llama3.2` | `ollama-ai-provider-v2`; runs against a local Ollama server, no API key needed |
 
 ## Watch It Grow
