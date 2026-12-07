@@ -7,6 +7,7 @@ import { mapWithConcurrency, READ_CONCURRENCY } from "@/lib/concurrency";
 import { getErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { parseSources } from "@/lib/sources";
+import { truncateContextSections } from "@/mcp";
 import type { SourceEntry } from "@/lib/types";
 
 interface RouteParams {
@@ -45,16 +46,6 @@ interface LoadPagesResult {
   content: string;
   count: number;
   pages: PageEntry[];
-}
-
-/**
- * Truncate a section's content to fit within `budget` characters.
- * Returns the (possibly shortened) content string.
- */
-function truncateContent(content: string, budget: number): string {
-  if (budget <= 0) return "";
-  if (content.length <= budget) return content;
-  return content.slice(0, budget);
 }
 
 /**
@@ -209,37 +200,23 @@ export async function GET(_req: Request, { params }: RouteParams) {
       social.content.length;
     const pageCount = identity.count + learnings.count + social.count;
 
-    // Apply maxChars truncation in priority order: social (lowest) → learnings → identity (highest).
-    // Each section is trimmed only as much as needed to fit the budget.
-    let truncated = false;
-    let identityContent = identity.content;
-    let learningsContent = learnings.content;
-    let socialContent = social.content;
-
-    if (maxChars != null && totalChars > maxChars) {
-      truncated = true;
-      let budget = maxChars;
-
-      // Truncate social first (lowest priority)
-      const socialBudget = Math.max(0, budget - identityContent.length - learningsContent.length);
-      socialContent = truncateContent(socialContent, socialBudget);
-      budget = maxChars - socialContent.length;
-
-      // Truncate learnings next
-      const learningsBudget = Math.max(0, budget - identityContent.length);
-      learningsContent = truncateContent(learningsContent, learningsBudget);
-      budget = maxChars - socialContent.length - learningsContent.length;
-
-      // Truncate identity last (highest priority)
-      identityContent = truncateContent(identityContent, budget);
-    }
+    // Delegate truncation to the shared handler (priority order:
+    // social → learnings → identity).
+    const { sections, truncated } = truncateContextSections(
+      {
+        identity: identity.content,
+        learnings: learnings.content,
+        socialWisdom: social.content,
+      },
+      maxChars,
+    );
 
     return NextResponse.json({
       agent,
       context: {
-        identity: { content: identityContent, pages: identity.pages },
-        learnings: { content: learningsContent, pages: learnings.pages },
-        socialWisdom: { content: socialContent, pages: social.pages },
+        identity: { content: sections.identity, pages: identity.pages },
+        learnings: { content: sections.learnings, pages: learnings.pages },
+        socialWisdom: { content: sections.socialWisdom, pages: social.pages },
       },
       meta: {
         totalChars,
