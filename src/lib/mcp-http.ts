@@ -881,7 +881,16 @@ export const MCP_TOOLS: ToolDef[] = [
       "Bootstrap an agent's identity context — returns identity, learnings, " +
       "social wisdom, and metadata in a single payload. Call once at startup.",
     inputSchema: schema(
-      { agent_id: str("Agent ID (e.g. 'yoyo')") },
+      {
+        agent_id: str("Agent ID (e.g. 'yoyo')"),
+        max_chars: {
+          type: "number",
+          description:
+            "Maximum total characters for the context payload. " +
+            "When set, sections are truncated in priority order: " +
+            "social wisdom (lowest) → learnings → identity (highest).",
+        },
+      },
       ["agent_id"],
     ),
     write: false,

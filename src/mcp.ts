@@ -874,8 +874,76 @@ async function loadPages(slugs: string[]): Promise<{ content: string; count: num
   };
 }
 
+/**
+ * Truncate a section's content to fit within `budget` characters.
+ * Returns the (possibly shortened) content string.
+ */
+function truncateContent(content: string, budget: number): string {
+  if (budget <= 0) return "";
+  if (content.length <= budget) return content;
+  return content.slice(0, budget);
+}
+
+/** Input and output for the shared priority-based truncation. */
+export interface ContextSections {
+  identity: string;
+  learnings: string;
+  socialWisdom: string;
+}
+
+/** Result of {@link truncateContextSections}. */
+export interface TruncatedContext {
+  sections: ContextSections;
+  truncated: boolean;
+}
+
+/**
+ * Truncate context sections in priority order:
+ * social wisdom (lowest) → learnings → identity (highest).
+ *
+ * Each section is trimmed only as much as needed to fit the budget.
+ * When `maxChars` is `undefined` or `null`, the content is returned as-is.
+ */
+export function truncateContextSections(
+  sections: ContextSections,
+  maxChars?: number | null,
+): TruncatedContext {
+  const totalChars =
+    sections.identity.length +
+    sections.learnings.length +
+    sections.socialWisdom.length;
+
+  if (maxChars == null || totalChars <= maxChars) {
+    return { sections, truncated: false };
+  }
+
+  let budget = maxChars;
+
+  // Truncate social first (lowest priority)
+  const socialBudget = Math.max(
+    0,
+    budget - sections.identity.length - sections.learnings.length,
+  );
+  const socialWisdom = truncateContent(sections.socialWisdom, socialBudget);
+  budget = maxChars - socialWisdom.length;
+
+  // Truncate learnings next
+  const learningsBudget = Math.max(0, budget - sections.identity.length);
+  const learnings = truncateContent(sections.learnings, learningsBudget);
+  budget = maxChars - socialWisdom.length - learnings.length;
+
+  // Truncate identity last (highest priority)
+  const identity = truncateContent(sections.identity, budget);
+
+  return {
+    sections: { identity, learnings, socialWisdom },
+    truncated: true,
+  };
+}
+
 export async function handleAgentContext(args: {
   agent_id: string;
+  max_chars?: number;
 }): Promise<{
   agent: AgentProfile;
   context: {
@@ -886,6 +954,7 @@ export async function handleAgentContext(args: {
   meta: {
     totalChars: number;
     pageCount: number;
+    truncated: boolean;
   };
 }> {
   const agent = await getAgent(args.agent_id);
@@ -909,16 +978,22 @@ export async function handleAgentContext(args: {
     social.content.length;
   const pageCount = identity.count + learnings.count + social.count;
 
-  return {
-    agent,
-    context: {
+  const { sections, truncated } = truncateContextSections(
+    {
       identity: identity.content,
       learnings: learnings.content,
       socialWisdom: social.content,
     },
+    args.max_chars,
+  );
+
+  return {
+    agent,
+    context: sections,
     meta: {
       totalChars,
       pageCount,
+      truncated,
     },
   };
 }
@@ -2492,6 +2567,16 @@ export async function createMcpServer(): Promise<McpServer> {
       "Get an agent's full context (identity, learnings, social wisdom) by agent ID",
     inputSchema: {
       agent_id: z.string().describe("Agent ID (e.g. 'yoyo')"),
+      max_chars: z
+        .number()
+        .int()
+        .positive()
+        .optional()
+        .describe(
+          "Maximum total characters for the context payload. " +
+            "When set, sections are truncated in priority order: " +
+            "social wisdom (lowest) → learnings → identity (highest).",
+        ),
     },
     annotations: {
       readOnlyHint: true,

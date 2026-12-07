@@ -50,6 +50,7 @@ import {
   handleWikiGraph,
   handleMaintenanceScan,
   createMcpServer,
+  truncateContextSections,
 } from "../../mcp";
 import { vaultIdFor, listVaults, getVault, createVault } from "../vault";
 import { readWikiPageWithFrontmatter } from "../wiki";
@@ -1040,6 +1041,167 @@ describe("agent_context tool", () => {
     expect(result.context.socialWisdom).toContain("Base social wisdom.");
     expect(result.meta.pageCount).toBe(3);
     expect(result.meta.totalChars).toBeGreaterThan(0);
+  });
+
+  it("returns truncated: false when max_chars is omitted", async () => {
+    await writeAgentProfile({
+      id: "trunc-agent",
+      name: "Trunc Agent",
+      description: "Agent for truncation tests",
+      identityPages: ["trunc-id"],
+      learningPages: ["trunc-learn"],
+      socialPages: ["trunc-social"],
+    });
+
+    await writeTestPage("trunc-id", "Identity content here.");
+    await writeTestPage("trunc-learn", "Learnings content here.");
+    await writeTestPage("trunc-social", "Social wisdom here.");
+
+    const result = await handleAgentContext({ agent_id: "trunc-agent" });
+
+    expect(result.meta.truncated).toBe(false);
+    expect(result.context.identity).toBe("Identity content here.");
+    expect(result.context.learnings).toBe("Learnings content here.");
+    expect(result.context.socialWisdom).toBe("Social wisdom here.");
+  });
+
+  it("truncates in priority order when max_chars is set", async () => {
+    await writeAgentProfile({
+      id: "cap-agent",
+      name: "Cap Agent",
+      description: "Agent for capped context tests",
+      identityPages: ["cap-id"],
+      learningPages: ["cap-learn"],
+      socialPages: ["cap-social"],
+    });
+
+    // Each section body is a known length string
+    const idContent = "I".repeat(100);
+    const learnContent = "L".repeat(100);
+    const socialContent = "S".repeat(100);
+
+    await writeTestPage("cap-id", idContent);
+    await writeTestPage("cap-learn", learnContent);
+    await writeTestPage("cap-social", socialContent);
+
+    // Total = 300 chars. Set max_chars to 200 → social should be truncated first.
+    const result = await handleAgentContext({
+      agent_id: "cap-agent",
+      max_chars: 200,
+    });
+
+    expect(result.meta.truncated).toBe(true);
+    expect(result.meta.totalChars).toBe(300); // reports original total
+
+    // Identity and learnings preserved; social trimmed to fit 200 budget
+    expect(result.context.identity).toBe(idContent);
+    expect(result.context.learnings).toBe(learnContent);
+    expect(result.context.socialWisdom.length).toBe(0); // 200 - 100 - 100 = 0
+
+    const totalAfter =
+      result.context.identity.length +
+      result.context.learnings.length +
+      result.context.socialWisdom.length;
+    expect(totalAfter).toBeLessThanOrEqual(200);
+  });
+
+  it("truncates learnings when social is exhausted", async () => {
+    await writeAgentProfile({
+      id: "deep-cap-agent",
+      name: "Deep Cap Agent",
+      description: "Agent for deep truncation test",
+      identityPages: ["dc-id"],
+      learningPages: ["dc-learn"],
+      socialPages: ["dc-social"],
+    });
+
+    const idContent = "I".repeat(100);
+    const learnContent = "L".repeat(100);
+    const socialContent = "S".repeat(100);
+
+    await writeTestPage("dc-id", idContent);
+    await writeTestPage("dc-learn", learnContent);
+    await writeTestPage("dc-social", socialContent);
+
+    // Total = 300. Set max_chars to 150 → social fully removed, learnings trimmed to 50.
+    const result = await handleAgentContext({
+      agent_id: "deep-cap-agent",
+      max_chars: 150,
+    });
+
+    expect(result.meta.truncated).toBe(true);
+    expect(result.context.identity).toBe(idContent); // identity preserved
+    expect(result.context.socialWisdom).toBe(""); // fully cut
+    expect(result.context.learnings.length).toBe(50); // trimmed to fit
+  });
+});
+
+// ---------------------------------------------------------------------------
+// truncateContextSections unit tests
+// ---------------------------------------------------------------------------
+
+describe("truncateContextSections", () => {
+  it("returns sections unchanged when maxChars is null", () => {
+    const sections = { identity: "aaa", learnings: "bbb", socialWisdom: "ccc" };
+    const result = truncateContextSections(sections, null);
+    expect(result.truncated).toBe(false);
+    expect(result.sections).toEqual(sections);
+  });
+
+  it("returns sections unchanged when maxChars is undefined", () => {
+    const sections = { identity: "aaa", learnings: "bbb", socialWisdom: "ccc" };
+    const result = truncateContextSections(sections);
+    expect(result.truncated).toBe(false);
+    expect(result.sections).toEqual(sections);
+  });
+
+  it("returns sections unchanged when total fits within budget", () => {
+    const sections = { identity: "aaa", learnings: "bbb", socialWisdom: "ccc" };
+    const result = truncateContextSections(sections, 100);
+    expect(result.truncated).toBe(false);
+    expect(result.sections).toEqual(sections);
+  });
+
+  it("truncates social first", () => {
+    const sections = {
+      identity: "I".repeat(50),
+      learnings: "L".repeat(50),
+      socialWisdom: "S".repeat(50),
+    };
+    // Budget 120: identity(50) + learnings(50) = 100, social gets 20
+    const result = truncateContextSections(sections, 120);
+    expect(result.truncated).toBe(true);
+    expect(result.sections.identity.length).toBe(50);
+    expect(result.sections.learnings.length).toBe(50);
+    expect(result.sections.socialWisdom.length).toBe(20);
+  });
+
+  it("truncates learnings after social is exhausted", () => {
+    const sections = {
+      identity: "I".repeat(50),
+      learnings: "L".repeat(50),
+      socialWisdom: "S".repeat(50),
+    };
+    // Budget 70: social fully cut, learnings gets 20
+    const result = truncateContextSections(sections, 70);
+    expect(result.truncated).toBe(true);
+    expect(result.sections.identity.length).toBe(50);
+    expect(result.sections.learnings.length).toBe(20);
+    expect(result.sections.socialWisdom.length).toBe(0);
+  });
+
+  it("truncates identity as last resort", () => {
+    const sections = {
+      identity: "I".repeat(50),
+      learnings: "L".repeat(50),
+      socialWisdom: "S".repeat(50),
+    };
+    // Budget 30: social and learnings fully cut, identity gets 30
+    const result = truncateContextSections(sections, 30);
+    expect(result.truncated).toBe(true);
+    expect(result.sections.identity.length).toBe(30);
+    expect(result.sections.learnings.length).toBe(0);
+    expect(result.sections.socialWisdom.length).toBe(0);
   });
 });
 
