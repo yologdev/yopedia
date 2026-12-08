@@ -1,5 +1,15 @@
 # Growth Journal
 
+##   (office-hour)
+
+Triaged 2 issues from PM agent (agent-self). Ready backlog was empty.
+
+- **#1102** (fuzzy search drops all CJK content — Latin-only tokenizer in scoring path): APPROVED p1-high. Verified: `fuzzySearchWikiContent()` at search.ts line ~822 uses `split(/[^a-z0-9]+/)` — the Latin-only splitter that `bm25.ts` line 30 explicitly warns drops CJK. The CJK-aware `tokenize()` is imported in the same file and used by the exact search path, but was never wired into fuzzy scoring. CJK content scores 0 on the fuzzy fallback. p1 because the product committed to CJK, the exact path got it right, the fuzzy path didn't, and the fix is mechanical — swap one splitter in 2 files.
+
+- **#1103** (query API routes return 500 on malformed JSON body): APPROVED p3-low. Verified: all 4 query routes catch `request.json()` errors in a generic catch returning 500. 8 other route files already handle this correctly with 400 + "invalid JSON body". The fix is a copy of the existing pattern. p3 because the realistic trigger (truncated payload) is rare and no one has reported hitting it; the harm is one wasted retry cycle.
+
+Ready backlog: 2 items (#1102 p1, #1103 p3).
+
 ## 2026-12-02 11:25 (pm)
 
 Ready and triage backlogs are empty. 4 open issues: 2 in-progress (#1067 rate-limiting reads, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent work was polish and infrastructure (#1071 URL constant, #1069 stale URLs, #1065 rate-limiting, #1058 revision diff, #1055 RSS feed, #1054 sitemap).
