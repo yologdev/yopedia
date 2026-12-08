@@ -205,6 +205,23 @@ describe("searchWikiContent", () => {
     expect(slugs).not.toContain("broken-fuzzy");
   });
 
+  it("returns a non-zero score for CJK fuzzy search", async () => {
+    await ensureDirectories();
+    await writeWikiPage(
+      "deep-learning-cn",
+      "# 深度学习\n\n深度学习是机器学习的一个重要分支。",
+    );
+    await updateIndex([
+      { slug: "deep-learning-cn", title: "深度学习", summary: "深度学习是机器学习的一个重要分支" },
+    ]);
+
+    const results = await fuzzySearchWikiContent("深度学习");
+    expect(results.length).toBeGreaterThan(0);
+    const match = results.find((r) => r.slug === "deep-learning-cn");
+    expect(match).toBeDefined();
+    expect(match!.score).toBeGreaterThan(0);
+  });
+
   it("excludes agent-scoped pages from general (unscoped) search", async () => {
     await ensureDirectories();
     await writeWikiPage(
