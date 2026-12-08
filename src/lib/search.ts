@@ -748,14 +748,14 @@ export async function fuzzySearchWikiContent(
   }
 
   // Fall back to fuzzy matching for additional results
-  const terms = query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((t) => t.length > 0);
+  const terms = tokenize(query);
   if (terms.length === 0) return exactResults;
 
-  // Don't bother with fuzzy if all terms are too short
-  if (terms.every((t) => t.length <= 2)) return exactResults;
+  // Don't bother with fuzzy if all terms are too short (Latin-only heuristic;
+  // CJK bigrams are exactly 2 characters and are meaningful, so skip this guard
+  // when the query contains CJK).
+  const CJK_RE = /[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/;
+  if (!CJK_RE.test(query) && terms.every((t) => t.length <= 2)) return exactResults;
 
   // Use the page index instead of a raw directory listing.
   const allPages = await listWikiPages();
@@ -819,7 +819,7 @@ export async function fuzzySearchWikiContent(
     // Score by edit-distance quality: for each query term, find the closest
     // word in the content and compute a similarity ratio. Average across terms
     // gives a score in (0, 1] where 1 = perfect match.
-    const textWords = content.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+    const textWords = tokenize(content);
     let totalSim = 0;
     for (const term of terms) {
       let bestDist = term.length; // worst case: full length
