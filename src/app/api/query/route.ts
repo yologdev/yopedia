@@ -14,9 +14,17 @@ function parseFormat(value: unknown): QueryFormat {
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "invalid JSON body" },
+        { status: 400 },
+      );
+    }
 
-    const { question, format, scope } = body;
+    const { question, format, scope } = body as Record<string, unknown>;
 
     if (
       !question ||

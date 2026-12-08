@@ -249,3 +249,24 @@ describe("POST /api/query/stream — sentinel markers (#993)", () => {
     expect(details).toEqual([{ slug: "concept-a", confidence: 0.85 }]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// #1103: malformed JSON body must return 400, not 500
+// ---------------------------------------------------------------------------
+
+describe("POST /api/query/stream — malformed JSON body (#1103)", () => {
+  it("returns 400 with 'invalid JSON body' for a non-JSON body", async () => {
+    const req = new NextRequest("http://localhost/api/query/stream", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "this is not json",
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const data = await res.json();
+    expect(data.error).toBe("invalid JSON body");
+    // The LLM should never be called.
+    expect(mockedCallLLMStream).not.toHaveBeenCalled();
+  });
+});

@@ -48,11 +48,20 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "invalid JSON body" },
+        { status: 400 },
+      );
+    }
 
     // Handle markSaved action
-    if (body.action === "markSaved") {
-      const { id, slug } = body;
+    const b = body as Record<string, unknown>;
+    if (b.action === "markSaved") {
+      const { id, slug } = b;
       if (!id || typeof id !== "string") {
         return NextResponse.json(
           { error: "id is required for markSaved" },
@@ -70,7 +79,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Default: append a new query entry
-    const { question, answer, sources, format } = body;
+    const { question, answer, sources, format } = b;
     // Persist only a format that changes how a restored answer renders. "prose"
     // is the default, so it (and anything unrecognized) is stored as absent and
     // defaults back to "prose" on restore.

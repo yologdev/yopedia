@@ -20,8 +20,16 @@ import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { question, format, scope } = body;
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "invalid JSON body" },
+        { status: 400 },
+      );
+    }
+    const { question, format, scope } = body as Record<string, unknown>;
 
     if (
       !question ||
