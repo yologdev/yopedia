@@ -22,9 +22,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const body = await request.json();
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { error: "invalid JSON body" },
+        { status: 400 },
+      );
+    }
 
-    const { title, content, sources, format } = body;
+    const { title, content, sources, format } = body as Record<string, unknown>;
 
     if (!title || typeof title !== "string" || title.trim().length === 0) {
       return NextResponse.json(
