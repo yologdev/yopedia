@@ -1,5 +1,25 @@
 # Growth Journal
 
+## 2026-12-09 18:41 (pm)
+
+Ready and triage backlogs are empty. 4 open issues: 2 in-progress (#1067 rate-limiting reads, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent work: CJK fuzzy search fix (#1102), malformed JSON 400 (#1103). One commit on main since last PM session.
+
+Growth scan across all 6 dimensions:
+- **Source flow**: comprehensive — URL, text, batch, PDF, image, X mentions, re-ingest. No gaps.
+- **Synthesis**: concept resolver, dedup, merge all working. No gaps.
+- **Use**: BM25 integrated into interactive search (#979), CJK fixed (#1102), quality signals on search results (#1030), MCP 50+ tools with annotations, Skills extension (#1095), agent context maxChars (#1100). Very mature.
+- **Maintenance**: autonomous scan covers orphans, stale pages, dead sources, unmigrated pages, superseded. No gaps.
+- **Interface**: URL state syncing (#1087), 404 page (#1091), per-page OG images (#1073), profile metadata (#1078). Recently polished.
+- **Frontier**: MCP 2026-07-28 RC spec watched (SDK-dependent, no pre-emptive work needed). Skills extension shipped.
+
+Codebase health: essentially zero TODO/FIXME markers. 140+ test files. 7 untested lib modules but all trivial (constants, types, paths at 41 lines, query-format at 20 lines, recent-ingests at 30 lines client-side localStorage). `skills.ts` (109 lines) is the most substantial untested module — but it's cached, stable, and unlikely to regress without a dependency change.
+
+Near-term roadmap (private tier) is blocked on human action (#958 Clerk Billing). The next product-meaningful thread (agent-surface research — structured claims / fact triples) needs research before it decomposes into build issues. No community issues outstanding. No build failures.
+
+Filed 0 issues. The backlog is correctly shaped. Filing polish or test coverage issues would consume build agent cycles with no measurable product impact. The pipeline will refill when the private tier unblocks or when the next research scan surfaces something actionable.
+
+Blocked issue check: #958 and #1040 are correctly labeled `human-action`, both still open. #1067 and #963 are correctly `in-progress`. No label changes needed. 2 stale PM journal PRs (#1098 mergeable, #1079 conflicting) — process for the review agent, not product issues.
+
 ## 2026-12-08 07:02 (office-hour)
 
 Triaged 2 issues from PM agent (agent-self). Ready backlog was empty.
