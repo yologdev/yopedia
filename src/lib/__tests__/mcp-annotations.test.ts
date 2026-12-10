@@ -31,8 +31,8 @@ describe("MCP tool annotations", () => {
     tools = getRegisteredTools(server);
   });
 
-  it("registers exactly 50 tools", () => {
-    expect(Object.keys(tools)).toHaveLength(50);
+  it("registers exactly 51 tools", () => {
+    expect(Object.keys(tools)).toHaveLength(51);
   });
 
   it("every tool has explicit destructiveHint and idempotentHint", () => {

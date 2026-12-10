@@ -13,7 +13,7 @@
  * `tools/call`.
  *
  * Tool handlers are REUSED from the stdio server (`@/mcp`) — single source of
- * truth, no parallel write-path to drift (see `.yoyo/learnings.md`). All 50
+ * truth, no parallel write-path to drift (see `.yoyo/learnings.md`). All 51
  * tools are exposed — full parity with the stdio MCP server.
  *
  * Auth/attribution lives in the route (`src/app/api/mcp/route.ts`): a Bearer
@@ -70,6 +70,7 @@ import {
   handleIngestXMention,
   handleListContributors,
   handleGetContributor,
+  handleWikiStatus,
 } from "@/mcp";
 import { mergePages } from "@/lib/merge";
 import { readWikiPage, readWikiPageWithFrontmatter, listReadableWikiPages } from "@/lib/wiki";
@@ -1151,6 +1152,19 @@ export const MCP_TOOLS: ToolDef[] = [
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: (a) =>
       handleGetContributor(a as Parameters<typeof handleGetContributor>[0]),
+  },
+  // -- Wiki status (read-only dashboard) --------------------------------------
+  {
+    name: "wiki_status",
+    description:
+      "Get the wiki's overall health stats and LLM provider info. Returns commons stats " +
+      "(pageCount, sourceCount, contributorCount, revisionCount, disputedPageCount, " +
+      "openThreadCount) and provider info (configured, provider, model, embeddingSupport). " +
+      "No parameters required. Useful as a dashboard before diving into task-level maintenance.",
+    inputSchema: schema({}),
+    write: false,
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: () => handleWikiStatus(),
   },
 ];
 

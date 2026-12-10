@@ -55,6 +55,7 @@
     "list_vaults",
     "vault_pages",
     "maintenance_scan",
-    "activity_trail"
+    "activity_trail",
+    "wiki_status"
   ]
 }
