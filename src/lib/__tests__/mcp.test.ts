@@ -49,6 +49,7 @@ import {
   handleVaultDelete,
   handleWikiGraph,
   handleMaintenanceScan,
+  handleWikiStatus,
   createMcpServer,
   truncateContextSections,
 } from "../../mcp";
@@ -5075,6 +5076,44 @@ describe("maintenance_scan", () => {
 
     const result = await handleMaintenanceScan({ cap: 3 });
     expect(result.tasks.length).toBeLessThanOrEqual(3);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// wiki_status
+// ---------------------------------------------------------------------------
+
+describe("wiki_status", () => {
+  it("returns commons stats and provider info with expected shape", async () => {
+    const result = await handleWikiStatus();
+
+    // commons stats — all numeric fields present
+    expect(result.commons).toBeDefined();
+    expect(typeof result.commons.pageCount).toBe("number");
+    expect(typeof result.commons.sourceCount).toBe("number");
+    expect(typeof result.commons.contributorCount).toBe("number");
+    expect(typeof result.commons.revisionCount).toBe("number");
+    expect(typeof result.commons.disputedPageCount).toBe("number");
+    expect(typeof result.commons.openThreadCount).toBe("number");
+
+    // provider info — shape check
+    expect(result.provider).toBeDefined();
+    expect(typeof result.provider.configured).toBe("boolean");
+    expect("provider" in result.provider).toBe(true);
+    expect("model" in result.provider).toBe(true);
+    expect(typeof result.provider.embeddingSupport).toBe("boolean");
+  });
+
+  it("defaults all commons stats to 0 on a fresh wiki", async () => {
+    const result = await handleWikiStatus();
+
+    // Fresh test wiki has no indexes seeded → all zeros
+    expect(result.commons.pageCount).toBe(0);
+    expect(result.commons.sourceCount).toBe(0);
+    expect(result.commons.contributorCount).toBe(0);
+    expect(result.commons.revisionCount).toBe(0);
+    expect(result.commons.disputedPageCount).toBe(0);
+    expect(result.commons.openThreadCount).toBe(0);
   });
 });
 

@@ -51,6 +51,7 @@
  *   vault_pages        — List enriched page entries curated into a named vault
  *   maintenance_scan   — Scan the wiki for maintenance tasks (read-only health check)
  *   activity_trail     — View recent wiki activity (ingests, re-ingests, edits) with actor attribution
+ *   wiki_status        — Get commons health stats and provider info (read-only dashboard)
  *
  * Usage:
  *   pnpm mcp          # starts the stdio server
@@ -104,7 +105,9 @@ import { scanForMaintenance } from "./lib/maintenance";
 import { getTrail, type TrailEvent } from "./lib/trail";
 import { publishToCommons } from "./lib/publish";
 import { logger } from "./lib/logger";
-import type { TalkThread, TalkComment } from "./lib/types";
+import { getCommonsStats, type CommonsStats } from "./lib/commons-stats";
+import { getProviderInfo } from "./lib/llm";
+import type { TalkThread, TalkComment, ProviderInfo } from "./lib/types";
 
 // ---------------------------------------------------------------------------
 // Tool handler logic — exported for direct testing without transport
@@ -1560,6 +1563,23 @@ export async function handleActivityTrail(args: {
   const limit = args.limit ?? 20;
   const events = await getTrail(limit);
   return { events };
+}
+
+// ---------------------------------------------------------------------------
+// Wiki status handler
+// ---------------------------------------------------------------------------
+
+export interface WikiStatusResult {
+  commons: CommonsStats;
+  provider: ProviderInfo;
+}
+
+export async function handleWikiStatus(): Promise<WikiStatusResult> {
+  const [commons, provider] = await Promise.all([
+    getCommonsStats(),
+    Promise.resolve(getProviderInfo()),
+  ]);
+  return { commons, provider };
 }
 
 export async function handleDataviewQuery(args: {
@@ -3989,6 +4009,44 @@ export async function createMcpServer(): Promise<McpServer> {
   }, async (args) => {
     try {
       const result = await handleActivityTrail(args);
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: (err as Error).message,
+          },
+        ],
+        isError: true,
+      };
+    }
+  });
+
+  // wiki_status — Get commons health stats and provider info (read-only dashboard)
+  server.registerTool("wiki_status", {
+    description:
+      "Get the wiki's overall health stats and LLM provider info. Returns commons stats " +
+      "(pageCount, sourceCount, contributorCount, revisionCount, disputedPageCount, " +
+      "openThreadCount) and provider info (configured, provider, model, embeddingSupport). " +
+      "No parameters required. Useful as a dashboard before diving into task-level maintenance.",
+    inputSchema: {},
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  }, async () => {
+    try {
+      const result = await handleWikiStatus();
       return {
         content: [
           {

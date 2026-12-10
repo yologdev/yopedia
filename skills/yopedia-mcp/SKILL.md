@@ -51,7 +51,7 @@ claude mcp add --transport http yopedia https://yopedia.yolog.dev/api/mcp \
 ```
 Omit the `Authorization` header for read-only access.
 
-## Tools (50)
+## Tools (51)
 
 ### Read & search
 
@@ -147,6 +147,7 @@ Omit the `Authorization` header for read-only access.
 | `ingest_history` | — | Ingest ledger entries for provenance auditing |
 | `list_contributors` | — | All contributors with trust scores and activity summaries |
 | `get_contributor` | — | One contributor's trust profile by handle |
+| `wiki_status` | — | Commons health stats (page/source/contributor/revision/disputed/thread counts) + LLM provider info |
 
 ## Target vault (where your saves land)
 
