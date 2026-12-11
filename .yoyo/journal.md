@@ -6463,3 +6463,51 @@ unblocked. #958 is human-action with no dependency to check. No changes needed.
 new issues. #988 (hybrid search) is the highest-impact improvement — it closes
 a real recall gap using infrastructure already built. The private tier remains
 blocked on billing (#958) and the PR pipeline gap for #966.
+
+## 2026-12-10 (pm)
+
+Build green, 3814 tests pass (142 test files). 0 issues filed.
+
+**Pipeline:** 4 open issues — #1067 (rate-limit reads, in-progress, no PR yet),
+#963 (clone-to-private, in-progress, PR #966 stalled 44 days), #958 (Clerk
+Billing, human-action), #1040 (wire generate-status into build.yml,
+human-action). 4 open PRs (#960, #966, #1107, plus a journal PR). The most
+recent commit (94a934a) added the `wiki_status` MCP tool, closing #1108.
+
+**Growth scan (6 dimensions):**
+- **Source flow:** No gap. Multi-type ingest (URL, text, batch, image, PDF,
+  X-mention), 3-level dedup, concept resolver — all live.
+- **Synthesis:** No gap. Reconcile-on-merge, disputed flag, alias convergence.
+- **Use:** No gap. 51 MCP tools (full stdio/HTTP parity), hybrid BM25+vector
+  search (#988 landed), agent context with `maxChars`, CLI, REST (54 route
+  files, 72 handlers).
+- **Maintenance:** No gap. Autonomous scan with 10+ task types (orphan, stale,
+  broken-link, dead-source, low-confidence, unmigrated, contradiction,
+  duplicate-entity, supersedes-dangling, incomplete-coverage), daily cron,
+  self-healing index rebuilds.
+- **Interface:** No gap. Browse/graph/search/export, profiles, discussions,
+  vault lens, dark mode, OG images, sitemap, RSS feed.
+- **Frontier:** Private tier blocked on billing (#958). Rate-limiting of read
+  endpoints (#1067) in progress. Next roadmap item (agent-surface research)
+  is not yet actionable — it's an open research question, not an implementation
+  gap.
+
+**Doc drift (minor):** `yopedia-concept.md` says "50 tools", actual count is
+51 after wiki_status landed. `.yoyo/status.md` says 49 tools — stale since the
+generate-status script hasn't been re-run (#1040 would automate this). Neither
+drift warrants a standalone issue.
+
+**Blocked issue reassessment:** #958 is human-action (Clerk Billing) with no
+dependency to check. #1040 is human-action (protected file edit) with no
+dependency to check. No changes needed.
+
+**Pipeline bottleneck:** PR #966 (clone-to-private) has been MERGEABLE with
+passing review for 44 days. `reviewDecision` is empty, which prevents
+auto-merge. This is a known pipeline gap that's been noted for 6+ PM sessions.
+It's a process issue in the review agent (not submitting a GitHub review
+approval), not a product issue.
+
+**What's next:** The bottleneck remains human action (#958, #1040) and the
+stalled PR merge pipeline. The product is code-complete and stable; the ready
+backlog is empty because the work that matters is blocked on decisions outside
+the agent loop, not because there's nothing to build.
