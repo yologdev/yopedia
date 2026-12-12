@@ -2,7 +2,7 @@ import { zipSync, strToU8 } from "fflate";
 import type { NextRequest } from "next/server";
 import { listReadableWikiPages, readWikiPage, rawRelPath } from "@/lib/wiki";
 import { getStorage } from "@/lib/storage";
-import { isEnoent } from "@/lib/errors";
+import { isEnoent, getErrorMessage } from "@/lib/errors";
 import { getPrincipal } from "@/lib/auth";
 import { expandMineScope, resolveScope } from "@/lib/search";
 import { convertToObsidianLinks, normalizeVaultAssetPaths } from "@/lib/export";
@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (err) {
     return Response.json(
-      { error: "Export failed", details: String(err) },
+      { error: getErrorMessage(err, "Export failed") },
       { status: 500 },
     );
   }
