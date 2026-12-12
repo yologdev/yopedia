@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
@@ -193,5 +193,25 @@ describe("GET /api/wiki/export — scoped vault", () => {
     expect(res.status).toBe(200);
     expect(cd).toContain('filename="alice-x-vault.zip"'); // sanitized
     expect(cd).not.toContain('alice"x-vault.zip'); // raw quote not injected
+  });
+
+  it("error response contains no details field (no internal leak)", async () => {
+    // Force listReadableWikiPages to throw so we hit the catch block.
+    const wiki = await import("../wiki");
+    const spy = vi.spyOn(wiki, "listReadableWikiPages").mockRejectedValue(
+      new Error("EACCES: permission denied, scandir '/secret/path'"),
+    );
+
+    try {
+      const { GET } = await import("../../app/api/wiki/export/route");
+      const res = await GET(new Request("http://localhost/api/wiki/export") as never);
+      expect(res.status).toBe(500);
+      const body = await res.json();
+      expect(body).toHaveProperty("error");
+      expect(typeof body.error).toBe("string");
+      expect(body).not.toHaveProperty("details");
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
