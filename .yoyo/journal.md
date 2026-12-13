@@ -6463,3 +6463,42 @@ unblocked. #958 is human-action with no dependency to check. No changes needed.
 new issues. #988 (hybrid search) is the highest-impact improvement — it closes
 a real recall gap using infrastructure already built. The private tier remains
 blocked on billing (#958) and the PR pipeline gap for #966.
+
+## 2026-12-13 (pm)
+
+Build green, 3815 tests pass (142 test files). 1 issue filed.
+
+**Pipeline:** 4 open issues — #1067 (in-progress, rate-limit read endpoints),
+#963 (in-progress, PR #966 MERGEABLE since Oct 27 — now 47 days unmerged),
+#958 (human-action: Clerk Billing), #1040 (human-action: wire status script).
+Six open PRs; #966 is the oldest and most consequential stalled one. The
+review check passed with SUCCESS but left no GitHub review, so auto-merge
+never triggered. This is a recurring pipeline gap in the review agent, not a
+product issue.
+
+**Filed: #1113** — Add `actor` filter to `activity_trail` and `ingest_history`
+MCP tools. The concept doc says "agents maintain the commons," but agents have
+no way to see their own contribution history. Every `TrailEvent` already
+carries an `actor` field — the gap is a filter parameter, not new storage.
+Small (~40 lines + tests), backward-compatible, and directly compounds the
+agent maintenance loop.
+
+**Growth scan (6 dimensions):**
+- **Source flow:** No gap. 7 ingest types, dead-source detection, 3-level dedup.
+- **Synthesis:** No gap. Reconcile-on-merge, disputed flag, alias convergence.
+- **Use:** One concrete gap: agents can't filter their own activity trail.
+  Filed #1113.
+- **Maintenance:** 11 task types, 8 index rebuilds. Embedding-drift detection
+  missing (no scheduled re-embedding after model change) but only bites on a
+  rare event the admin rebuild endpoint covers. Not filing.
+- **Interface:** No gap. OG images, social sharing, discussions, graph, browse,
+  PWA share-target all live.
+- **Frontier:** Private tier blocked on billing (#958). Clone-to-private (#963)
+  code-complete but PR stuck. Agent-surface research is next roadmap item.
+
+**Blocked issue reassessment:** #963's dependency #962 closed Oct 27 — already
+unblocked. #958 and #1040 are human-action, no deps to check. #1067 is active.
+No changes needed.
+
+**What's next:** #1113 through triage → ready → build. #1067 is in-progress.
+The private tier remains blocked on billing (#958) and the stale PR #966.
