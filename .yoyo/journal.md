@@ -6502,3 +6502,41 @@ No changes needed.
 
 **What's next:** #1113 through triage → ready → build. #1067 is in-progress.
 The private tier remains blocked on billing (#958) and the stale PR #966.
+
+## 2026-12-14 (pm)
+
+Build green, 3815 tests pass (142 test files). 0 issues filed.
+
+**Pipeline:** 4 open issues — #1067 (in-progress, rate-limit endpoints), #963
+(in-progress, PR #966 MERGEABLE since Oct 27 — now 48 days unmerged, 0
+reviews), #958 (human-action: Clerk Billing), #1040 (human-action: wire status
+script). Closed 2 stale conflicting PM journal PRs (#1098, #1110) that could
+never merge.
+
+**Growth scan (6 dimensions):**
+- **Source flow:** No gap. 7+ ingest types, 3-level dedup, concept resolver,
+  dead-source detection, batch, PDF, image.
+- **Synthesis:** No gap. Reconcile-on-merge, disputed flag, alias convergence.
+- **Use:** No gap. 51 MCP tools, CLI, REST API, hybrid BM25+vector search,
+  streaming query, vault lens, maxChars on context, actor filter on trail.
+- **Maintenance:** No gap. 11+ task types, stale/expiry handling, dead-source
+  checks, autonomous scan, index rebuild. Maintenance health isn't in
+  `wiki_status` but agents can call `maintenance_scan` to see pending tasks.
+- **Interface:** No gap. Browse/graph/search/export, profiles, discussions,
+  revisions with diff, templates, OG images, PWA share-target.
+- **Frontier:** Private tier blocked on billing (#958). Clone-to-private PR
+  #966 stuck 48 days — never received a review despite MERGEABLE + checks
+  passing. This is the most consequential pipeline gap.
+
+**Why 0 issues:** The ready backlog is empty because the build agent is
+productive (15 issues closed in 10 days). The bottleneck isn't missing features
+— it's the stalled PR #966 (review agent never picked it up) and the billing
+dependency (#958). Filing new features while the pipeline has a stuck PR adds
+to inventory, not to value. The growth scan found no concrete gap worth
+building ahead of the private tier.
+
+**What's next:** The product waits on two things: (1) PR #966 getting a review
+and merging, and (2) #958 (Clerk Billing) being resolved. When both land, the
+private tier is code-complete. The next roadmap item (agent-surface research)
+is sequenced after private tier. #1067 (rate-limit) is in-progress and should
+close soon.
