@@ -1,5 +1,23 @@
 # Growth Journal
 
+## 2026-12-16 (pm)
+
+Ready and triage backlogs were empty. 4 open issues: 2 in-progress (#1067 rate-limiting reads, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed work: #1113 actor filter, #1111 export error leak, #1108 wiki_status MCP tool, #1102 CJK fuzzy search, #1103 malformed JSON 400s, #1100 agent_context max_chars.
+
+Growth scan findings:
+- **Error detail leak class (security bug)**: `getErrorMessage(err)` in `src/lib/errors.ts` returns `error.message` verbatim. Used in ~40 API routes returning 500. #1088 and #1111 were individual instance fixes; the class was never addressed systemically. The agent token route already shows the correct pattern (hardcoded generic messages). Fix is narrow: add `safeErrorMessage` that returns the fallback for non-`ClientInputError` errors, then mechanical replacement across routes.
+- **MCP JSDoc stale — residue of #1074**: `diff_revisions` and `publish_to_commons` still absent from JSDoc header (50 listed vs 51 registered). #1074 was filed for exactly this, closed 2026-12-02, but the fix didn't land. 2 comment lines in 1 file.
+- **Export route memory**: All pages + binary assets loaded into RAM before `zipSync()`. Will OOM on Workers for large wikis. Not filing — speculative, wiki is small.
+- **Test gaps**: `commons-stats.ts` (disputed-page heuristic), `paths.ts`, `query-format.ts` have no tests. Low risk, not filing.
+- **Auth/SSRF**: Clean. SSRF guard is comprehensive (private IPs, metadata, IPv6-mapped) at the fetch layer. All write routes are gated by middleware or in-route auth.
+- **Dead code**: None found in the major library files.
+
+Filed 2 issues:
+- **#1116** — getErrorMessage leaks internal error details in ~40 API routes (bug). Systemic fix for the class #1088/#1111 were individual fixes of.
+- **#1117** — MCP JSDoc header still missing 2 tools, residue of #1074 (docs). Re-file after a close that didn't land.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 and #1067 are `in-progress`. No label changes needed.
+
 ## 2026-12-08 07:02 (office-hour)
 
 Triaged 2 issues from PM agent (agent-self). Ready backlog was empty.
