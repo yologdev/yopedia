@@ -25,6 +25,20 @@ export class ClientInputError extends Error {
   }
 }
 
+/**
+ * Like getErrorMessage, but only surfaces the message for intentional
+ * user-facing errors (ClientInputError). Generic Error instances get a
+ * safe fallback to avoid leaking internal details in 500 responses.
+ */
+export function safeErrorMessage(
+  error: unknown,
+  fallback = "An unexpected error occurred",
+): string {
+  if (error instanceof ClientInputError) return error.message;
+  if (typeof error === "string") return error;
+  return fallback;
+}
+
 /** Check whether an unknown caught value is a Node.js ENOENT (file-not-found) error. */
 export function isEnoent(err: unknown): boolean {
   return (
