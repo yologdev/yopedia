@@ -25,6 +25,7 @@
  *   list_agents    — List all registered agents
  *   update_agent   — Update an existing agent profile
  *   delete_agent   — Delete an agent profile
+ *   publish_to_commons — Publish an agent-knowledge page to the public commons
  *   lint_wiki      — Run quality checks on the wiki
  *   fix_lint_issue — Auto-fix a lint issue found by lint_wiki
  *   list_discussions   — List discussion threads for a wiki page
@@ -39,6 +40,7 @@
  *   list_revisions     — List revision history for a wiki page
  *   read_revision      — Read a specific revision's content
  *   revert_revision    — Revert a wiki page to a previous revision
+ *   diff_revisions     — Compare two revisions of a wiki page
  *   list_contributors  — List all contributors with trust scores
  *   get_contributor    — Get a specific contributor's trust profile
  *   wiki_graph         — Get the wiki knowledge graph (nodes and edges)
