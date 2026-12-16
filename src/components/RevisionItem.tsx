@@ -20,6 +20,12 @@ export interface RevisionItemProps {
   reverting: boolean;
   onView: (timestamp: number) => void;
   onRevert: (timestamp: number) => void;
+  /** Whether compare mode is active (show radio buttons). */
+  compareMode?: boolean;
+  /** Which side this revision is selected for ("A" = older, "B" = newer, null = neither). */
+  compareSelected?: "A" | "B" | null;
+  /** Called when user selects this revision for a comparison side. */
+  onCompareSelect?: (timestamp: number, side: "A" | "B") => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -36,10 +42,45 @@ export function RevisionItem({
   reverting,
   onView,
   onRevert,
+  compareMode = false,
+  compareSelected = null,
+  onCompareSelect,
 }: RevisionItemProps) {
   return (
     <li>
       <div className="flex items-center gap-3 flex-wrap">
+        {/* Compare radio buttons — shown when compare mode is active */}
+        {compareMode && onCompareSelect && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <label
+              className="flex items-center gap-0.5 text-[10px] text-foreground/50 cursor-pointer"
+              title="Select as older revision (left side)"
+            >
+              <input
+                type="radio"
+                name="diff-side-a"
+                checked={compareSelected === "A"}
+                onChange={() => onCompareSelect(rev.timestamp, "A")}
+                className="accent-red-500 w-3.5 h-3.5"
+              />
+              <span className="sr-only">Older</span>
+            </label>
+            <label
+              className="flex items-center gap-0.5 text-[10px] text-foreground/50 cursor-pointer"
+              title="Select as newer revision (right side)"
+            >
+              <input
+                type="radio"
+                name="diff-side-b"
+                checked={compareSelected === "B"}
+                onChange={() => onCompareSelect(rev.timestamp, "B")}
+                className="accent-green-500 w-3.5 h-3.5"
+              />
+              <span className="sr-only">Newer</span>
+            </label>
+          </div>
+        )}
+
         <span className="text-sm text-foreground/70">
           {rev.author ? (
             <>
