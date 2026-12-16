@@ -7,7 +7,7 @@ import { fixLintIssue } from "@/lib/lint-fix";
 import { updateIngestJob } from "@/lib/ingest-jobs";
 import { readStagedBytes, readStagedText, deleteStaged } from "@/lib/ingest-staging";
 import { agentIdFor, addAgentLearningPage, DEFAULT_AGENT_NAME } from "@/lib/agents";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { addToVault } from "@/lib/vault";
 
@@ -211,6 +211,6 @@ export async function POST(req: Request) {
     }
     // Otherwise transient (LLM hiccup, lock contention) → retry.
     logger.error("tasks", `task "${task.kind}" failed`, err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

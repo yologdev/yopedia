@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { listContributors, buildContributorProfile, buildContributorProfiles } from "@/lib/contributors";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 
 /**
  * GET /api/contributors
@@ -53,7 +53,7 @@ export async function GET(req: Request) {
     const contributors = await listContributors(principal);
     return NextResponse.json({ contributors });
   } catch (err) {
-    const message = getErrorMessage(err);
+    const message = safeErrorMessage(err);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

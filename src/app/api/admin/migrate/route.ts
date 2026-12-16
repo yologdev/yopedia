@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getServicePrincipal, getPrincipal } from "@/lib/auth";
 import { isOwnerHandle } from "@/lib/owner";
 import { migrateToTenants } from "@/lib/migrate-to-tenants";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -34,6 +34,6 @@ export async function POST(req: Request) {
     return NextResponse.json(result);
   } catch (err) {
     logger.error("migrate", "migration failed", err);
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

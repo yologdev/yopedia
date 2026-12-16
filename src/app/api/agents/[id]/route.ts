@@ -9,7 +9,7 @@ import {
 import type { UpdateAgentOptions } from "@/lib/agents";
 import { listReadableWikiPages } from "@/lib/wiki";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 interface RouteParams {
@@ -59,7 +59,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
     if (message.includes("Invalid agent ID")) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
 
@@ -116,7 +116,7 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     if (message.includes("Invalid agent ID")) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
 
@@ -210,6 +210,6 @@ export async function PUT(req: Request, { params }: RouteParams) {
       // Caller-input validation failures (incl. a bad `defaultVault`) are 400s.
       return NextResponse.json({ error: message }, { status: 400 });
     }
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

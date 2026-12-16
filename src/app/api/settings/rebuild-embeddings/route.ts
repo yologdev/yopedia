@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { rebuildVectorStore } from "@/lib/embeddings";
 import { isReadOnly } from "@/lib/config";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 
 export async function POST() {
   if (isReadOnly()) {
@@ -18,7 +18,12 @@ export async function POST() {
     const message = getErrorMessage(err, "Failed to rebuild vector store");
 
     // "No embedding provider configured" → 400; everything else → 500
-    const status = message.includes("No embedding provider") ? 400 : 500;
-    return NextResponse.json({ error: message }, { status });
+    if (message.includes("No embedding provider")) {
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+    return NextResponse.json(
+      { error: safeErrorMessage(err, "Failed to rebuild vector store") },
+      { status: 500 },
+    );
   }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { loadPageTemplates } from "@/lib/schema";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 
 interface TemplateEntry {
   name: string;
@@ -75,7 +75,7 @@ export async function GET() {
     const templates = parseTemplates(section);
     return NextResponse.json({ templates });
   } catch (err) {
-    const message = getErrorMessage(err);
+    const message = safeErrorMessage(err);
     return NextResponse.json({ error: message, templates: [] }, { status: 500 });
   }
 }

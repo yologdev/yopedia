@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fuzzySearchWikiContent, resolveScope } from "@/lib/search";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 50;
@@ -53,7 +53,7 @@ export async function GET(req: Request) {
     const results = await fuzzySearchWikiContent(q, limit, scope, principal);
     return NextResponse.json({ results });
   } catch (err) {
-    const message = getErrorMessage(err);
+    const message = safeErrorMessage(err);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

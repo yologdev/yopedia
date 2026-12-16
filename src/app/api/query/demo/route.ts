@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { query } from "@/lib/query";
 import { getStorage } from "@/lib/storage";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -60,6 +60,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ...fresh, cached: false });
   } catch (err) {
     logger.error("demo", "demo query failed", err);
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

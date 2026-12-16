@@ -7,7 +7,7 @@ import {
   DEFAULT_MAINTENANCE_CAP,
 } from "@/lib/maintenance";
 import { enqueueTask } from "@/lib/tasks";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -82,6 +82,6 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     logger.error("maintenance", "scan failed", err);
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

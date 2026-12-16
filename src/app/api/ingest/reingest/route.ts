@@ -4,7 +4,7 @@ import { readWikiPageWithFrontmatter } from "@/lib/wiki";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadFrontmatter, canWriteFrontmatter } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     logger.error("ingest", "Re-ingest error", error);
     return NextResponse.json(
-      { error: getErrorMessage(error) },
+      { error: safeErrorMessage(error) },
       { status: 500 },
     );
   }

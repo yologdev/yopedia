@@ -6,7 +6,7 @@ import { canReadSlug } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { enqueueTask } from "@/lib/tasks";
 import { agentIdFor, DEFAULT_AGENT_NAME } from "@/lib/agents";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 type RouteParams = { params: Promise<{ slug: string; threadIndex: string }> };
@@ -89,6 +89,6 @@ export async function POST(_req: Request, { params }: RouteParams) {
     return NextResponse.json({ queued: true });
   } catch (err) {
     logger.error("ask-yoyo", "enqueue failed:", err);
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

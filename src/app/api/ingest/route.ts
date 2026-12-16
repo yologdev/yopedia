@@ -9,7 +9,7 @@ import { stageText } from "@/lib/ingest-staging";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { MAX_CONTENT_LENGTH } from "@/lib/constants";
-import { ClientInputError, getErrorMessage } from "@/lib/errors";
+import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { addToVault, vaultOwnedBy } from "@/lib/vault";
 
@@ -230,6 +230,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
     logger.error("ingest", "Ingest error", error);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(error) }, { status: 500 });
   }
 }

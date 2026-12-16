@@ -7,7 +7,7 @@ import { enqueueOrInline } from "@/lib/ingest-async";
 import { stageBytes } from "@/lib/ingest-staging";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { ClientInputError, getErrorMessage } from "@/lib/errors";
+import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { MAX_RESPONSE_SIZE } from "@/lib/constants";
 import { addToVault, vaultOwnedBy } from "@/lib/vault";
@@ -194,7 +194,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: msg }, { status: 400 });
     }
     logger.error("ingest", "Image ingest error", error);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(error) }, { status: 500 });
   }
 }
 

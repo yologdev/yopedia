@@ -4,7 +4,7 @@ import {
   FixValidationError,
   FixNotFoundError,
 } from "@/lib/lint-fix";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { getPrincipal } from "@/lib/auth";
 import { isOwnerHandle } from "@/lib/owner";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     logger.error("lint", "Lint fix error", error);
     return NextResponse.json(
       {
-        error: getErrorMessage(error),
+        error: safeErrorMessage(error),
       },
       { status: 500 },
     );

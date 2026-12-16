@@ -11,7 +11,7 @@ import { extractSummary } from "@/lib/ingest";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadFrontmatter, canWriteFrontmatter } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { patchMetadata } from "@/lib/patch-metadata";
 
 export async function DELETE(
@@ -208,8 +208,10 @@ export async function PUT(
     return NextResponse.json(result);
   } catch (err) {
     const message = getErrorMessage(err);
-    const status = message.toLowerCase().startsWith("invalid slug") ? 400 : 500;
-    return NextResponse.json({ error: message }, { status });
+    if (message.toLowerCase().startsWith("invalid slug")) {
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
 
@@ -291,6 +293,9 @@ export async function PATCH(
     else if (code === "NOT_OWNER") status = 403;
     else if (code === "NOT_FOUND") status = 404;
     else if (message.toLowerCase().startsWith("invalid slug")) status = 400;
-    return NextResponse.json({ error: message }, { status });
+    return NextResponse.json(
+      { error: status === 500 ? safeErrorMessage(err) : message },
+      { status },
+    );
   }
 }

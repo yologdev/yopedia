@@ -4,7 +4,7 @@ import { listThreads, createThread } from "@/lib/talk";
 import { getPrincipal } from "@/lib/auth";
 import { canReadSlug } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 type RouteParams = { params: Promise<{ slug: string }> };
@@ -27,7 +27,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
   } catch (err) {
     logger.error("discuss list failed:", getErrorMessage(err));
     return NextResponse.json(
-      { error: getErrorMessage(err) },
+      { error: safeErrorMessage(err) },
       { status: 500 },
     );
   }
@@ -102,7 +102,7 @@ export async function POST(req: Request, { params }: RouteParams) {
   } catch (err) {
     logger.error("discuss create failed:", getErrorMessage(err));
     return NextResponse.json(
-      { error: getErrorMessage(err) },
+      { error: safeErrorMessage(err) },
       { status: 500 },
     );
   }

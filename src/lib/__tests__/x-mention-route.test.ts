@@ -221,7 +221,7 @@ describe("POST /api/ingest/x-mention", () => {
 
       expect(res.status).toBe(500);
       const data = await res.json();
-      expect(data.error).toMatch(/fetch failed/);
+      expect(data.error).toBe("An unexpected error occurred");
     });
   });
 });

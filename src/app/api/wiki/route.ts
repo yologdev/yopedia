@@ -11,7 +11,7 @@ import {
 import { extractSummary } from "@/lib/ingest";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 
 /**
  * GET /api/wiki
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
     }
     return NextResponse.json({ pages: entries });
   } catch (err) {
-    const message = getErrorMessage(err);
+    const message = safeErrorMessage(err);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
@@ -166,7 +166,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ...result, owner: authorStr }, { status: 201 });
   } catch (err) {
     const message = getErrorMessage(err);
-    const status = message.toLowerCase().startsWith("invalid slug") ? 400 : 500;
-    return NextResponse.json({ error: message }, { status });
+    if (message.toLowerCase().startsWith("invalid slug")) {
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

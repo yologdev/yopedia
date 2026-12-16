@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { listAgents, registerAgent, getAgent, agentIdFor } from "@/lib/agents";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import type { AgentProfile } from "@/lib/types";
 
@@ -15,8 +15,7 @@ export async function GET() {
     const agents = await listAgents();
     return NextResponse.json({ agents });
   } catch (err) {
-    const message = getErrorMessage(err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
 
@@ -99,6 +98,6 @@ export async function POST(req: Request) {
     if (message.includes("Invalid agent ID") || message.includes("requires a non-empty")) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
