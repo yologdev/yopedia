@@ -457,14 +457,8 @@ export function fuzzyMatch(
   text: string,
   maxDistance?: number,
 ): boolean {
-  const queryWords = query
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((w) => w.length > 0);
-  const textWords = text
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((w) => w.length > 0);
+  const queryWords = tokenize(query);
+  const textWords = tokenize(text);
 
   if (queryWords.length === 0) return false;
   if (textWords.length === 0) return false;

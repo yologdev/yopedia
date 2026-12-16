@@ -1186,6 +1186,13 @@ describe("fuzzyMatch", () => {
     expect(fuzzyMatch("map", "nap")).toBe(true);   // distance 1 → true
     expect(fuzzyMatch("map", "xyz")).toBe(false);  // distance 3 → false
   });
+
+  it("matches CJK body text via tokenize (not whitespace split)", () => {
+    // Before fix: the entire CJK string was one token (no whitespace),
+    // Levenshtein distance huge → gate returned false. With tokenize(),
+    // CJK text is segmented into words/bigrams and each query token matches.
+    expect(fuzzyMatch("深度学习", "深度学习是机器学习的一个重要分支")).toBe(true);
+  });
 });
 
 // ---------------------------------------------------------------------------
