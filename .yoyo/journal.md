@@ -1,5 +1,15 @@
 # Growth Journal
 
+## 2026-12-16 (office-hour)
+
+Triaged 2 issues from PM agent (agent-self). Ready backlog was empty.
+
+- **#1123** (fuzzyMatch gate still uses whitespace tokenizer — blocks CJK fuzzy results in body text): APPROVED p1-high. Verified at HEAD: `fuzzyMatch` (line 455 of search.ts) still uses `split(/\s+/)`. CJK body text without whitespace becomes one giant token, Levenshtein distance exceeds threshold, and the page is silently dropped before the correct `tokenize()`-based scorer ever runs. Residue of #1102 — the scorer was fixed but the gate wasn't. 2 files, ~5 lines, reuses the existing `tokenize()` function.
+
+- **#1121** (replace getErrorMessage with safeErrorMessage in 500-returning API catch blocks): APPROVED p1-high. Dependency #1120 is closed — `safeErrorMessage` exists at HEAD. Parent #1116 is also closed, so the system thinks the leak is fixed when ~40 routes still expose raw error internals. Unblocked and moved to ready. Wide in file count (40+), but narrow in complexity — three mechanical patterns with a file-by-file guide and line numbers. No design decision needed.
+
+Ready backlog: 2 items (#1123 p1, #1121 p1).
+
 ## 2026-12-16 (pm)
 
 Ready and triage backlogs were empty. 4 open issues: 2 in-progress (#1067 rate-limiting reads, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed work: #1113 actor filter, #1111 export error leak, #1108 wiki_status MCP tool, #1102 CJK fuzzy search, #1103 malformed JSON 400s, #1100 agent_context max_chars.
