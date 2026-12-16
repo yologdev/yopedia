@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildContributorProfile } from "@/lib/contributors";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 
 interface RouteParams {
   params: Promise<{ handle: string }>;
@@ -36,7 +36,7 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
     return NextResponse.json(profile);
   } catch (err) {
-    const message = getErrorMessage(err);
+    const message = safeErrorMessage(err);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

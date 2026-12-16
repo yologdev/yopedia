@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getPrincipal } from "@/lib/auth";
 import { getIngestJob, effectiveStatus } from "@/lib/ingest-jobs";
 import { wikiPageExists } from "@/lib/wiki";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -68,6 +68,6 @@ export async function GET(
     });
   } catch (err) {
     logger.error("ingest", "ingest status error", err);
-    return NextResponse.json({ error: getErrorMessage(err) }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

@@ -5,7 +5,7 @@ import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enqueueTask } from "@/lib/tasks";
 import { MAX_BATCH_URLS } from "@/lib/constants";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { addToVault, vaultOwnedBy } from "@/lib/vault";
 
@@ -182,7 +182,7 @@ export async function POST(request: NextRequest) {
     logger.error("ingest", "Batch ingest error", error);
     return NextResponse.json(
       {
-        error: getErrorMessage(error),
+        error: safeErrorMessage(error),
       },
       { status: 500 },
     );

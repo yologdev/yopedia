@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ingestXMention } from "@/lib/ingest";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 /** Pattern matching x.com or twitter.com post URLs. */
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     logger.error("ingest-x-mention", "X mention ingest error", error);
     return NextResponse.json(
-      { error: getErrorMessage(error) },
+      { error: safeErrorMessage(error) },
       { status: 500 },
     );
   }

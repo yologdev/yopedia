@@ -3,7 +3,7 @@ import { saveAnswerToWiki } from "@/lib/query";
 import { getPrincipal } from "@/lib/auth";
 import { commonsPath, pagePath, ownerToTenant } from "@/lib/links";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 export async function POST(request: NextRequest) {
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
     logger.error("query", "Save answer error", error);
     return NextResponse.json(
       {
-        error: getErrorMessage(error),
+        error: safeErrorMessage(error),
       },
       { status: 500 },
     );

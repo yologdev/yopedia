@@ -4,7 +4,7 @@ import { addComment } from "@/lib/talk";
 import { getPrincipal } from "@/lib/auth";
 import { canReadSlug } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 type RouteParams = { params: Promise<{ slug: string; threadIndex: string }> };
@@ -102,6 +102,6 @@ export async function POST(req: Request, { params }: RouteParams) {
       return NextResponse.json({ error: message }, { status: 409 });
     }
     logger.error("discuss comment failed:", message);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

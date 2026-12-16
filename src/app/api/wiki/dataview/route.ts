@@ -5,7 +5,7 @@ import {
   type DataviewQuery,
 } from "@/lib/dataview";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 
 /**
  * POST /api/wiki/dataview
@@ -53,7 +53,6 @@ export async function POST(req: Request) {
       total: results.length,
     });
   } catch (err) {
-    const message = getErrorMessage(err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

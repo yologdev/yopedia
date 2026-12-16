@@ -4,7 +4,7 @@ import { tryReadWikiPageWithFrontmatter } from "@/lib/wiki";
 import { getPrincipal, type Principal } from "@/lib/auth";
 import { canReadFrontmatter } from "@/lib/authz";
 import { mapWithConcurrency, READ_CONCURRENCY } from "@/lib/concurrency";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { parseSources } from "@/lib/sources";
 import { truncateContextSections } from "@/mcp";
@@ -230,6 +230,6 @@ export async function GET(_req: Request, { params }: RouteParams) {
     if (message.includes("Invalid agent ID")) {
       return NextResponse.json({ error: message }, { status: 400 });
     }
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

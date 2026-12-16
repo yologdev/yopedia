@@ -5,7 +5,7 @@ import { extractSummary } from "@/lib/ingest";
 import { serializeFrontmatter } from "@/lib/frontmatter";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadSlug, canWriteFrontmatter, canReadFrontmatter } from "@/lib/authz";
-import { getErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 type RouteParams = { params: Promise<{ slug: string }> };
@@ -117,8 +117,10 @@ export async function GET(req: Request, { params }: RouteParams) {
     return NextResponse.json({ revisions });
   } catch (err) {
     const message = getErrorMessage(err);
-    const status = message.toLowerCase().startsWith("invalid slug") ? 400 : 500;
-    return NextResponse.json({ error: message }, { status });
+    if (message.toLowerCase().startsWith("invalid slug")) {
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
 
@@ -255,7 +257,9 @@ export async function POST(req: Request, { params }: RouteParams) {
     return NextResponse.json(result);
   } catch (err) {
     const message = getErrorMessage(err);
-    const status = message.toLowerCase().startsWith("invalid slug") ? 400 : 500;
-    return NextResponse.json({ error: message }, { status });
+    if (message.toLowerCase().startsWith("invalid slug")) {
+      return NextResponse.json({ error: message }, { status: 400 });
+    }
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

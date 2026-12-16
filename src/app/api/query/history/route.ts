@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendQuery, listQueries, markSaved } from "@/lib/query-history";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage } from "@/lib/errors";
+import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { isQueryFormat } from "@/lib/query-format";
 
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     logger.error("query", "Query history GET error", error);
     return NextResponse.json(
-      { error: getErrorMessage(error) },
+      { error: safeErrorMessage(error) },
       { status: 500 },
     );
   }
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     logger.error("query", "Query history POST error", error);
     return NextResponse.json(
-      { error: getErrorMessage(error) },
+      { error: safeErrorMessage(error) },
       { status: 500 },
     );
   }

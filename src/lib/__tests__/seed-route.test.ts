@@ -308,7 +308,7 @@ describe("POST /api/agents/seed", () => {
       const res = await POST(makeRequest(body));
       expect(res.status).toBe(500);
       const data = await res.json();
-      expect(data.error).toBe("disk full");
+      expect(data.error).toBe("An unexpected error occurred");
     });
   });
 });
