@@ -3,10 +3,20 @@
 import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { RevisionItem } from "./RevisionItem";
+import { RevisionDiff } from "./RevisionDiff";
 import type { Revision } from "./RevisionItem";
+import type { DiffLine } from "./RevisionDiff";
 
 interface RevisionHistoryProps {
   slug: string;
+}
+
+/** Diff API response shape. */
+interface DiffResponse {
+  slug: string;
+  timestampA: number;
+  timestampB: number;
+  lines: DiffLine[];
 }
 
 /**
@@ -30,6 +40,13 @@ export function RevisionHistory({ slug }: RevisionHistoryProps) {
 
   // Revert state
   const [reverting, setReverting] = useState(false);
+
+  // Compare mode state
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareA, setCompareA] = useState<number | null>(null); // older
+  const [compareB, setCompareB] = useState<number | null>(null); // newer
+  const [diffResult, setDiffResult] = useState<DiffResponse | null>(null);
+  const [diffLoading, setDiffLoading] = useState(false);
 
   const fetchRevisions = useCallback(async () => {
     setLoading(true);
@@ -115,6 +132,67 @@ export function RevisionHistory({ slug }: RevisionHistoryProps) {
     }
   }
 
+  // --- Compare mode ---
+
+  function handleToggleCompareMode() {
+    const entering = !compareMode;
+    setCompareMode(entering);
+    if (!entering) {
+      // Exiting compare mode — clear selection and results
+      setCompareA(null);
+      setCompareB(null);
+      setDiffResult(null);
+    }
+  }
+
+  function handleCompareSelect(timestamp: number, side: "A" | "B") {
+    if (side === "A") {
+      // Don't allow both sides to be the same revision
+      setCompareA(timestamp === compareB ? null : timestamp);
+    } else {
+      setCompareB(timestamp === compareA ? null : timestamp);
+    }
+    // Clear previous diff result when selection changes
+    setDiffResult(null);
+  }
+
+  async function handleCompare() {
+    if (compareA === null || compareB === null) return;
+
+    setDiffLoading(true);
+    setError(null);
+    setDiffResult(null);
+    try {
+      // Always pass the smaller (older) timestamp first
+      const tsA = Math.min(compareA, compareB);
+      const tsB = Math.max(compareA, compareB);
+      const res = await fetch(
+        `/api/wiki/${slug}/revisions?diff=${tsA},${tsB}`,
+      );
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `Failed to load diff (${res.status})`);
+      }
+      const data = (await res.json()) as DiffResponse;
+      setDiffResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setDiffLoading(false);
+    }
+  }
+
+  function handleCloseDiff() {
+    setDiffResult(null);
+  }
+
+  /** Look up a Revision object by timestamp. */
+  function findRevision(timestamp: number): Revision | undefined {
+    return revisions?.find((r) => r.timestamp === timestamp);
+  }
+
+  const canCompare = compareA !== null && compareB !== null && compareA !== compareB;
+
   return (
     <section className="mt-10 border-t border-foreground/10 pt-6">
       <button
@@ -161,20 +239,89 @@ export function RevisionHistory({ slug }: RevisionHistoryProps) {
           )}
 
           {!loading && revisions !== null && revisions.length > 0 && (
-            <ul className="space-y-3">
-              {revisions.map((rev) => (
-                <RevisionItem
-                  key={rev.timestamp}
-                  revision={rev}
-                  isViewing={viewingTimestamp === rev.timestamp}
-                  viewContent={viewingTimestamp === rev.timestamp ? viewContent : null}
-                  viewLoading={viewLoading && viewingTimestamp === rev.timestamp}
-                  reverting={reverting}
-                  onView={handleView}
-                  onRevert={handleRevert}
+            <>
+              {/* Compare mode toolbar */}
+              {revisions.length >= 2 && (
+                <div className="flex items-center gap-3 mb-3 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={handleToggleCompareMode}
+                    className={`rounded border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      compareMode
+                        ? "border-accent/40 bg-accent-soft text-accent"
+                        : "border-foreground/20 text-foreground/60 hover:bg-foreground/5"
+                    }`}
+                  >
+                    {compareMode ? "Cancel Compare" : "Compare"}
+                  </button>
+
+                  {compareMode && (
+                    <>
+                      <span className="text-xs text-foreground/40">
+                        Select two revisions to compare
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleCompare}
+                        disabled={!canCompare || diffLoading}
+                        className="rounded border border-accent/40 bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-accent-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      >
+                        {diffLoading ? "Loading diff…" : "Compare"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Diff result */}
+              {diffResult && (
+                <RevisionDiff
+                  revisionA={
+                    findRevision(diffResult.timestampA) ?? {
+                      timestamp: diffResult.timestampA,
+                      date: new Date(diffResult.timestampA).toISOString(),
+                      slug,
+                      sizeBytes: 0,
+                    }
+                  }
+                  revisionB={
+                    findRevision(diffResult.timestampB) ?? {
+                      timestamp: diffResult.timestampB,
+                      date: new Date(diffResult.timestampB).toISOString(),
+                      slug,
+                      sizeBytes: 0,
+                    }
+                  }
+                  lines={diffResult.lines}
+                  onClose={handleCloseDiff}
                 />
-              ))}
-            </ul>
+              )}
+
+              {/* Revision list */}
+              <ul className="space-y-3">
+                {revisions.map((rev) => (
+                  <RevisionItem
+                    key={rev.timestamp}
+                    revision={rev}
+                    isViewing={viewingTimestamp === rev.timestamp}
+                    viewContent={viewingTimestamp === rev.timestamp ? viewContent : null}
+                    viewLoading={viewLoading && viewingTimestamp === rev.timestamp}
+                    reverting={reverting}
+                    onView={handleView}
+                    onRevert={handleRevert}
+                    compareMode={compareMode}
+                    compareSelected={
+                      compareA === rev.timestamp
+                        ? "A"
+                        : compareB === rev.timestamp
+                          ? "B"
+                          : null
+                    }
+                    onCompareSelect={handleCompareSelect}
+                  />
+                ))}
+              </ul>
+            </>
           )}
         </div>
       )}

@@ -494,6 +494,49 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
+   Revision diff — inline unified diff lines. Green = added, red = removed.
+   Uses semantic palette tokens (not raw hex) for light + dark harmony.
+   --------------------------------------------------------------------------- */
+.diff-line-add,
+.diff-line-remove,
+.diff-line-context {
+  display: block;
+  padding: 1px 12px 1px 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.diff-line-prefix {
+  display: inline-block;
+  width: 1.6em;
+  text-align: center;
+  user-select: none;
+  color: var(--muted);
+}
+.diff-line-add {
+  background: oklch(0.92 0.04 142 / 0.5);
+  color: oklch(0.35 0.08 148);
+}
+.diff-line-remove {
+  background: oklch(0.92 0.04 25 / 0.5);
+  color: oklch(0.4 0.08 25);
+}
+.diff-line-context {
+  color: var(--ink-2);
+}
+/* Dark mode overrides */
+.dark .diff-line-add {
+  background: oklch(0.3 0.06 148 / 0.4);
+  color: oklch(0.78 0.1 148);
+}
+.dark .diff-line-remove {
+  background: oklch(0.3 0.06 25 / 0.4);
+  color: oklch(0.78 0.1 25);
+}
+.dark .diff-line-context {
+  color: var(--ink-2);
+}
+
+/* ---------------------------------------------------------------------------
    Article reading body — long-form wiki pages. Folio reads in the Apple text
    font (not a serif) at 18px / 1.6, ~66ch measure.
    --------------------------------------------------------------------------- */
