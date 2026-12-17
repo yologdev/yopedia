@@ -79,6 +79,7 @@ import { addToVault, vaultOwnedBy } from "@/lib/vault";
 import { SKILLS_EXTENSION_ID, listSkillEntries, getSkillByUri, readSkillResource } from "@/lib/skills";
 import { getAgent, agentIdFor, assertCanMutateAgent } from "@/lib/agents";
 import { logger } from "@/lib/logger";
+import { safeErrorMessage, ClientInputError } from "@/lib/errors";
 import type { Principal } from "@/lib/auth";
 
 /** The resolved vault that an authenticated caller's ingests are filed into. */
@@ -454,7 +455,7 @@ export const MCP_TOOLS: ToolDef[] = [
       const slug = typeof a.slug === "string" ? a.slug : "";
       const page = slug ? await readWikiPageWithFrontmatter(slug) : null;
       if (!page || !canWriteFrontmatter(page.frontmatter, p, "body")) {
-        throw new Error(
+        throw new ClientInputError(
           `Page not found or you don't have permission to re-ingest it: ${slug || "(missing slug)"}`,
         );
       }
@@ -494,9 +495,9 @@ export const MCP_TOOLS: ToolDef[] = [
       const args = a as Parameters<typeof handlePublishToCommons>[0];
       // Verify the caller owns the agent whose page is being published.
       const agent = await getAgent(args.agentId);
-      if (!agent) throw new Error(`Agent not found: ${args.agentId}`);
+      if (!agent) throw new ClientInputError(`Agent not found: ${args.agentId}`);
       if (!agent.owner || agent.owner !== p!.handle) {
-        throw new Error(
+        throw new ClientInputError(
           `Ownership mismatch: only the agent's owner can publish its pages to the commons.`,
         );
       }
@@ -786,7 +787,7 @@ export const MCP_TOOLS: ToolDef[] = [
       const owner = (a as { owner?: string }).owner ?? p?.handle;
       if (!owner) {
         return Promise.reject(
-          new Error("owner is required when not authenticated"),
+          new ClientInputError("owner is required when not authenticated"),
         );
       }
       return handleListVaults({ owner });
@@ -811,7 +812,7 @@ export const MCP_TOOLS: ToolDef[] = [
       const owner = args.owner ?? p?.handle;
       if (!owner) {
         return Promise.reject(
-          new Error("owner is required when not authenticated"),
+          new ClientInputError("owner is required when not authenticated"),
         );
       }
       return handleVaultPages({ owner, vault: args.vault });
@@ -942,9 +943,9 @@ export const MCP_TOOLS: ToolDef[] = [
       // Resolve the caller's agent id from their principal and verify ownership.
       const agentId = agentIdFor(p!.handle);
       const agent = await getAgent(agentId);
-      if (!agent) throw new Error(`Agent not found: ${agentId}`);
+      if (!agent) throw new ClientInputError(`Agent not found: ${agentId}`);
       if (agent.owner && agent.owner !== p!.handle) {
-        throw new Error(
+        throw new ClientInputError(
           `Ownership mismatch: only the agent's owner can update its profile.`,
         );
       }
@@ -1010,7 +1011,7 @@ export const MCP_TOOLS: ToolDef[] = [
     run: async (a, p) => {
       const vaultId = String(a.vault_id);
       if (!vaultOwnedBy(vaultId, p!.handle)) {
-        throw new Error(
+        throw new ClientInputError(
           `Permission denied: vault "${vaultId}" is not owned by @${p!.handle}.`,
         );
       }
@@ -1030,7 +1031,7 @@ export const MCP_TOOLS: ToolDef[] = [
     run: async (a, p) => {
       const vaultId = String(a.vault_id);
       if (!vaultOwnedBy(vaultId, p!.handle)) {
-        throw new Error(
+        throw new ClientInputError(
           `Permission denied: vault "${vaultId}" is not owned by @${p!.handle}.`,
         );
       }
@@ -1307,7 +1308,7 @@ export async function dispatchMcp(
         const filed = tool.write ? await fileIntoVault(result, targetVault) : result;
         return ok(id, toolResult(filed));
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = safeErrorMessage(err);
         return ok(id, toolResult(`Error: ${message}`, true));
       }
     }
