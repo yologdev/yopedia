@@ -64,6 +64,13 @@ export function RevisionDiff({
   const adds = lines.filter((l) => l.type === "add").length;
   const removes = lines.filter((l) => l.type === "remove").length;
 
+  // Detect the "too large" sentinel returned by computeLineDiff when
+  // either side exceeds MAX_DIFF_LINES.
+  const isTruncated =
+    lines.length === 1 &&
+    lines[0].type === "context" &&
+    lines[0].content.startsWith("Diff too large");
+
   return (
     <div className="mt-4 rounded-lg border border-foreground/10 overflow-hidden">
       {/* Header: revision metadata for both sides + close button */}
@@ -85,45 +92,65 @@ export function RevisionDiff({
 
         {/* Summary line */}
         <p className="text-xs text-foreground/50">
-          {adds > 0 && (
-            <span className="text-green-600 dark:text-green-400">
-              +{adds} added
+          {isTruncated ? (
+            <span className="text-amber-600 dark:text-amber-400">
+              {lines[0].content}
             </span>
-          )}
-          {adds > 0 && removes > 0 && <span> · </span>}
-          {removes > 0 && (
-            <span className="text-red-600 dark:text-red-400">
-              −{removes} removed
-            </span>
-          )}
-          {adds === 0 && removes === 0 && (
-            <span>No differences</span>
+          ) : (
+            <>
+              {adds > 0 && (
+                <span className="text-green-600 dark:text-green-400">
+                  +{adds} added
+                </span>
+              )}
+              {adds > 0 && removes > 0 && <span> · </span>}
+              {removes > 0 && (
+                <span className="text-red-600 dark:text-red-400">
+                  −{removes} removed
+                </span>
+              )}
+              {adds === 0 && removes === 0 && (
+                <span>No differences</span>
+              )}
+            </>
           )}
         </p>
       </div>
 
       {/* Diff lines */}
-      <div className="max-h-[32rem] overflow-auto">
-        <pre className="text-xs font-mono leading-relaxed">
-          {lines.map((line, i) => (
-            <div
-              key={i}
-              className={
-                line.type === "add"
-                  ? "diff-line-add"
-                  : line.type === "remove"
-                    ? "diff-line-remove"
-                    : "diff-line-context"
-              }
-            >
-              <span className="diff-line-prefix select-none" aria-hidden="true">
-                {line.type === "add" ? "+" : line.type === "remove" ? "−" : " "}
-              </span>
-              {line.content}
-            </div>
-          ))}
-        </pre>
-      </div>
+      {isTruncated ? (
+        <div className="px-4 py-6 text-center text-sm text-foreground/60">
+          <p className="font-medium text-amber-600 dark:text-amber-400">
+            ⚠ Diff too large to display
+          </p>
+          <p className="mt-1">
+            The revisions are too large to compare inline. You can view each
+            revision individually using the history panel.
+          </p>
+        </div>
+      ) : (
+        <div className="max-h-[32rem] overflow-auto">
+          <pre className="text-xs font-mono leading-relaxed">
+            {lines.map((line, i) => (
+              <div
+                key={i}
+                className={
+                  line.type === "add"
+                    ? "diff-line-add"
+                    : line.type === "remove"
+                      ? "diff-line-remove"
+                      : "diff-line-context"
+                }
+              >
+                <span className="diff-line-prefix select-none" aria-hidden="true">
+                  {line.type === "add" ? "+" : line.type === "remove" ? "−" : " "}
+                </span>
+                {line.content}
+              </div>
+            ))}
+          </pre>
+        </div>
+      )}
     </div>
   );
 }

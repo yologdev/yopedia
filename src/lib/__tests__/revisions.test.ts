@@ -783,6 +783,50 @@ describe("computeLineDiff", () => {
     expect(removed.some((l) => l.content === "old line 1")).toBe(true);
     expect(removed.some((l) => l.content === "old line 2")).toBe(true);
   });
+
+  it("returns sentinel when both inputs exceed MAX_DIFF_LINES", () => {
+    const bigA = Array.from({ length: 3000 }, (_, i) => `line-a-${i}`).join("\n");
+    const bigB = Array.from({ length: 3000 }, (_, i) => `line-b-${i}`).join("\n");
+    const lines = computeLineDiff(bigA, bigB);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].type).toBe("context");
+    expect(lines[0].content).toMatch(/^Diff too large/);
+    expect(lines[0].content).toContain("3000");
+  });
+
+  it("returns sentinel when only input A exceeds MAX_DIFF_LINES", () => {
+    const bigA = Array.from({ length: 2500 }, (_, i) => `line-a-${i}`).join("\n");
+    const smallB = "just one line";
+    const lines = computeLineDiff(bigA, smallB);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].content).toMatch(/^Diff too large/);
+  });
+
+  it("returns sentinel when only input B exceeds MAX_DIFF_LINES", () => {
+    const smallA = "just one line";
+    const bigB = Array.from({ length: 2500 }, (_, i) => `line-b-${i}`).join("\n");
+    const lines = computeLineDiff(smallA, bigB);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].content).toMatch(/^Diff too large/);
+  });
+
+  it("computes a real diff for inputs within MAX_DIFF_LINES", () => {
+    const textA = Array.from({ length: 500 }, (_, i) => `line ${i}`).join("\n");
+    const textB = Array.from({ length: 500 }, (_, i) => `line ${i}`).join("\n") + "\nextra";
+    const lines = computeLineDiff(textA, textB);
+    // Should be a real diff, not a sentinel
+    expect(lines.length).toBeGreaterThan(1);
+    const added = lines.filter((l) => l.type === "add");
+    expect(added.some((l) => l.content === "extra")).toBe(true);
+  });
+
+  it("computes a real diff at exactly MAX_DIFF_LINES (2000 lines)", () => {
+    const text = Array.from({ length: 2000 }, (_, i) => `line ${i}`).join("\n");
+    const lines = computeLineDiff(text, text);
+    // 2000 lines is within the limit — should produce context lines, not a sentinel
+    expect(lines).toHaveLength(2000);
+    expect(lines.every((l) => l.type === "context")).toBe(true);
+  });
 });
 
 describe("diffRevisions", () => {
