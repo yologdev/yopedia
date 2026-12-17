@@ -11,7 +11,7 @@
 
 import { getStorage } from "./storage";
 import { getDataDir } from "./config";
-import { isEnoent } from "./errors";
+import { isEnoent, ClientInputError } from "./errors";
 import { serializeFrontmatter } from "./frontmatter";
 import { slugify } from "./slugify";
 import { writeWikiPageWithSideEffects } from "./lifecycle";
@@ -344,7 +344,7 @@ export async function verifyAgentToken(token: string): Promise<string | null> {
  * Thrown when an actor tries to mutate an agent they don't own. Routes map
  * this to HTTP 403 (distinct from a 404 for a missing agent).
  */
-export class AgentOwnershipError extends Error {
+export class AgentOwnershipError extends ClientInputError {
   constructor(message: string) {
     super(message);
     this.name = "AgentOwnershipError";

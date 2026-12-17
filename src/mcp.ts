@@ -84,7 +84,7 @@ import { query, saveAnswerToWiki, type QueryFormat } from "./lib/query";
 import { listQueries, type QueryHistoryEntry } from "./lib/query-history";
 import { isUrl } from "./lib/fetch";
 import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH } from "./lib/constants";
-import { getErrorMessage } from "./lib/errors";
+import { ClientInputError, getErrorMessage } from "./lib/errors";
 import { patchMetadata, type PatchMetadataResult } from "./lib/patch-metadata";
 import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages } from "./lib/agents";
 import { listContributors, buildContributorProfile } from "./lib/contributors";
@@ -529,7 +529,7 @@ export async function handleBatchIngest(args: {
   }
 
   if (malformed.length > 0) {
-    throw new Error(
+    throw new ClientInputError(
       `Malformed URLs at indices ${malformed.map((m) => m.index).join(", ")}: ${malformed.map((m) => `"${m.url}"`).join(", ")}. Fix them and retry the entire batch.`,
     );
   }
@@ -847,7 +847,7 @@ export async function handleQueryHistory(args: {
   limit?: number | undefined;
 }): Promise<{ entries: QueryHistoryEntry[] }> {
   if (!args.owner || args.owner.trim().length === 0) {
-    throw new Error("owner is required and must be non-empty");
+    throw new ClientInputError("owner is required and must be non-empty");
   }
   const limit = args.limit ?? 20;
   const entries = await listQueries(limit, args.owner.trim());
@@ -964,7 +964,7 @@ export async function handleAgentContext(args: {
 }> {
   const agent = await getAgent(args.agent_id);
   if (!agent) {
-    throw new Error("Agent not found");
+    throw new ClientInputError("Agent not found");
   }
 
   // Resolve effective pages (own + inherited from the template chain), so a
@@ -1074,7 +1074,7 @@ export async function handleUpdateAgent(args: {
 
   const result = await updateAgent(args.agent_id, options);
   if (!result) {
-    throw new Error(`Agent not found: ${args.agent_id}`);
+    throw new ClientInputError(`Agent not found: ${args.agent_id}`);
   }
   return result;
 }
@@ -1084,7 +1084,7 @@ export async function handleDeleteAgent(args: {
 }): Promise<{ deleted: boolean; agent_id: string }> {
   const deleted = await deleteAgent(args.agent_id);
   if (!deleted) {
-    throw new Error(`Agent not found: ${args.agent_id}`);
+    throw new ClientInputError(`Agent not found: ${args.agent_id}`);
   }
   return { deleted: true, agent_id: args.agent_id };
 }
@@ -1125,7 +1125,7 @@ export async function handleGetContributor(args: {
     profile.commentCount === 0 &&
     profile.threadsCreated === 0
   ) {
-    throw new Error(`No activity found for contributor: ${args.handle}`);
+    throw new ClientInputError(`No activity found for contributor: ${args.handle}`);
   }
   return profile;
 }
@@ -1410,7 +1410,7 @@ export async function handleReadDiscussion(args: {
   }
   const thread = await getThread(args.pageSlug, args.threadIndex);
   if (!thread) {
-    throw new Error(`thread not found: index ${args.threadIndex} on page ${args.pageSlug}`);
+    throw new ClientInputError(`thread not found: index ${args.threadIndex} on page ${args.pageSlug}`);
   }
   return {
     pageSlug: args.pageSlug,
