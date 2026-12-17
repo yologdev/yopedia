@@ -2,6 +2,7 @@ import { getWikiDir, wikiRelPath, validateSlug, tenantWikiRelPath } from "./wiki
 import { getStorage } from "./storage";
 import { isEnoent } from "./errors";
 import { logger } from "./logger";
+import { MAX_DIFF_LINES } from "./constants";
 
 // ---------------------------------------------------------------------------
 // Revision history — store full-page snapshots before every overwrite
@@ -418,6 +419,17 @@ export function computeLineDiff(textA: string, textB: string): DiffLine[] {
   const linesB = textB.split("\n");
   const m = linesA.length;
   const n = linesB.length;
+
+  // Guard against O(m×n) DoS — return a sentinel instead of computing
+  // the full DP table when either input is too large.
+  if (m > MAX_DIFF_LINES || n > MAX_DIFF_LINES) {
+    return [
+      {
+        type: "context",
+        content: `Diff too large to display — revisions have ${m} and ${n} lines`,
+      },
+    ];
+  }
 
   // Build LCS length table (DP).
   // dp[i][j] = LCS length of linesA[0..i-1] and linesB[0..j-1].

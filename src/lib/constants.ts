@@ -206,6 +206,18 @@ export const STREAM_DONE_SENTINEL = "\n<!-- STREAM_COMPLETE -->\n";
  */
 export const STREAM_ERROR_SENTINEL = "\n<!-- STREAM_ERROR -->\n";
 
+// ---- Revision diff --------------------------------------------------------
+
+/**
+ * Maximum line count for either side of a revision diff.
+ *
+ * `computeLineDiff` uses an O(m×n) LCS algorithm, so two 2 000-line inputs
+ * create a 4 M-cell DP table — still fast.  Beyond this, the function
+ * returns a single sentinel line instead of computing the table, preventing
+ * CPU/memory exhaustion on very large wiki pages.
+ */
+export const MAX_DIFF_LINES = 2000;
+
 // ---- Embeddings -----------------------------------------------------------
 
 /**
