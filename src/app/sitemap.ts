@@ -18,8 +18,8 @@ const STATIC_PAGES: MetadataRoute.Sitemap = [
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [entries, contributorIdx] = await Promise.all([
-    getCommonsIndex(),
-    getContributorIndex(),
+    getCommonsIndex().catch(() => [] as Awaited<ReturnType<typeof getCommonsIndex>>),
+    getContributorIndex().catch(() => null),
   ]);
 
   const wikiPages: MetadataRoute.Sitemap = entries.map((entry) => ({
