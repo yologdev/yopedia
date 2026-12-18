@@ -151,6 +151,47 @@ describe("sitemap", () => {
     expect(profileUrls.length).toBe(0);
   });
 
+  it("returns static pages when getCommonsIndex throws", async () => {
+    mockGetCommonsIndex.mockRejectedValue(new Error("R2 transient error"));
+    mockGetContributorIndex.mockResolvedValue(null);
+
+    const result = await sitemap();
+    expect(result.length).toBe(STATIC_COUNT);
+    expect(result[0].url).toBe(`${SITE_URL}/`);
+    expect(result[5].url).toBe(`${SITE_URL}/wiki/log`);
+  });
+
+  it("returns static pages when getContributorIndex throws", async () => {
+    mockGetCommonsIndex.mockResolvedValue([]);
+    mockGetContributorIndex.mockRejectedValue(new Error("KV read failed"));
+
+    const result = await sitemap();
+    expect(result.length).toBe(STATIC_COUNT);
+    // No /u/ profile pages should appear
+    const profileUrls = result.filter((r) => r.url.includes("/u/"));
+    expect(profileUrls.length).toBe(0);
+  });
+
+  it("returns static + wiki pages when only getContributorIndex throws", async () => {
+    const entries: CommonsEntry[] = [
+      { tenant: "system", slug: "ts", title: "TS", summary: "typed" },
+    ];
+    mockGetCommonsIndex.mockResolvedValue(entries);
+    mockGetContributorIndex.mockRejectedValue(new Error("KV read failed"));
+
+    const result = await sitemap();
+    expect(result.length).toBe(STATIC_COUNT + 1);
+    expect(result[6].url).toBe(`${SITE_URL}/wiki/ts`);
+  });
+
+  it("returns only static pages when both storage calls throw", async () => {
+    mockGetCommonsIndex.mockRejectedValue(new Error("R2 down"));
+    mockGetContributorIndex.mockRejectedValue(new Error("KV down"));
+
+    const result = await sitemap();
+    expect(result.length).toBe(STATIC_COUNT);
+  });
+
   it("caps output at 50,000 URLs", async () => {
     // Build a large mock set — only need to verify the cap logic
     const bigList: CommonsEntry[] = Array.from({ length: 50_000 }, (_, i) => ({
