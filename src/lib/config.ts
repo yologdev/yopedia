@@ -37,6 +37,8 @@ export interface EffectiveSettings {
   modelSource: SettingSource;
   configured: boolean;
   embeddingSupport: boolean;
+  embeddingProvider: string | null;
+  embeddingProviderSource: SettingSource;
   embeddingModel: string | null;
   embeddingModelSource: SettingSource;
   hasApiKey: boolean;
@@ -326,6 +328,20 @@ export function getEffectiveSettings(): EffectiveSettings {
     ollamaBaseUrlSource = "none";
   }
 
+  // Embedding provider
+  let embeddingProvider: string | null;
+  let embeddingProviderSource: SettingSource;
+  if (process.env.EMBEDDING_PROVIDER) {
+    embeddingProvider = process.env.EMBEDDING_PROVIDER;
+    embeddingProviderSource = "env";
+  } else if (cfg.embeddingProvider) {
+    embeddingProvider = cfg.embeddingProvider;
+    embeddingProviderSource = "config";
+  } else {
+    embeddingProvider = null;
+    embeddingProviderSource = "none";
+  }
+
   // Embedding model
   let embeddingModel: string | null;
   let embeddingModelSource: SettingSource;
@@ -347,6 +363,8 @@ export function getEffectiveSettings(): EffectiveSettings {
     modelSource,
     configured: provider !== null,
     embeddingSupport: hasEmbeddingSupport(),
+    embeddingProvider,
+    embeddingProviderSource,
     embeddingModel,
     embeddingModelSource,
     hasApiKey: envApiKey !== null,

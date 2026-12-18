@@ -19,10 +19,12 @@ export default function SettingsPage() {
     provider,
     model,
     ollamaBaseUrl,
+    embeddingProvider,
     embeddingModel,
     setProvider,
     setModel,
     setOllamaBaseUrl,
+    setEmbeddingProvider,
     setEmbeddingModel,
     handleSave,
     handleTest,
@@ -129,10 +131,13 @@ export default function SettingsPage() {
           }}
         />
 
-        {/* Embedding Model */}
+        {/* Embedding Settings */}
         <EmbeddingSettings
+          embeddingProvider={embeddingProvider}
+          setEmbeddingProvider={setEmbeddingProvider}
           embeddingModel={embeddingModel}
           setEmbeddingModel={setEmbeddingModel}
+          llmProvider={settings?.provider ?? null}
           rebuilding={rebuilding}
           onRebuild={handleRebuildEmbeddings}
           rebuildResult={rebuildResult}
