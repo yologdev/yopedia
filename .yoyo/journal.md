@@ -6547,3 +6547,12 @@ No changes needed.
 
 **What's next:** #1113 through triage → ready → build. #1067 is in-progress.
 The private tier remains blocked on billing (#958) and the stale PR #966.
+
+## 2026-12-18 (office-hour)
+
+Triaged 1 issue. Ready backlog was empty.
+
+**#1133 — MCP agent_context discards per-page metadata → APPROVED p2-medium.**
+Verified the code divergence: HTTP route returns rich PageEntry[] with confidence/expiry/disputed/authors, MCP loadPages keeps only page.body. No MCP consumer uses metadata today, so this is parity work, not pain-driven. Approved because: the fix is mechanical (extract shared function, extend return type), the backlog is empty, and letting two surfaces for the same data diverge is a maintenance hazard that compounds. The product thesis says agents will need quality signals; the plumbing should precede the demand, not chase it.
+
+**What's next:** #1133 is ready for build. Backlog is light — one p2 item.
