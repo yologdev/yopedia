@@ -86,9 +86,9 @@ import { isUrl } from "./lib/fetch";
 import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH } from "./lib/constants";
 import { ClientInputError, getErrorMessage } from "./lib/errors";
 import { patchMetadata, type PatchMetadataResult } from "./lib/patch-metadata";
-import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages } from "./lib/agents";
+import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages, extractPageMeta } from "./lib/agents";
 import { listContributors, buildContributorProfile } from "./lib/contributors";
-import type { SeedAgentSection, UpdateAgentOptions } from "./lib/agents";
+import type { SeedAgentSection, UpdateAgentOptions, PageEntry } from "./lib/agents";
 import type { AgentProfile, ContributorProfile, IngestResult, QueryResult, LintResult, LintIssue } from "./lib/types";
 import type { DeletePageResult } from "./lib/lifecycle";
 import { resolveScope, type ContentSearchResult } from "./lib/search";
@@ -864,18 +864,26 @@ const PAGE_SEPARATOR = "\n\n---\n\n";
 /**
  * Load wiki pages by slug, concatenate their content.
  * Missing pages are silently skipped (returns empty string for that section).
+ * Returns per-page metadata alongside the concatenated content.
  */
-async function loadPages(slugs: string[]): Promise<{ content: string; count: number }> {
+async function loadPages(slugs: string[]): Promise<{ content: string; count: number; pages: PageEntry[] }> {
   const contents: string[] = [];
+  const pages: PageEntry[] = [];
   for (const slug of slugs) {
     const page = await readWikiPageWithFrontmatter(slug);
     if (page) {
       contents.push(page.body);
+      pages.push({
+        slug: page.slug,
+        title: page.title,
+        meta: extractPageMeta(page.frontmatter as Record<string, unknown>),
+      });
     }
   }
   return {
     content: contents.join(PAGE_SEPARATOR),
     count: contents.length,
+    pages,
   };
 }
 
@@ -894,6 +902,12 @@ export interface ContextSections {
   identity: string;
   learnings: string;
   socialWisdom: string;
+}
+
+/** Per-section context with both content string and per-page metadata. */
+export interface ContextSectionWithPages {
+  content: string;
+  pages: PageEntry[];
 }
 
 /** Result of {@link truncateContextSections}. */
@@ -955,6 +969,9 @@ export async function handleAgentContext(args: {
     identity: string;
     learnings: string;
     socialWisdom: string;
+    identityPages: PageEntry[];
+    learningsPages: PageEntry[];
+    socialWisdomPages: PageEntry[];
   };
   meta: {
     totalChars: number;
@@ -994,7 +1011,12 @@ export async function handleAgentContext(args: {
 
   return {
     agent,
-    context: sections,
+    context: {
+      ...sections,
+      identityPages: identity.pages,
+      learningsPages: learnings.pages,
+      socialWisdomPages: social.pages,
+    },
     meta: {
       totalChars,
       pageCount,

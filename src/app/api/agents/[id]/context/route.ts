@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { getAgent, resolveAgentPages } from "@/lib/agents";
+import { getAgent, resolveAgentPages, extractPageMeta } from "@/lib/agents";
+import type { PageEntry } from "@/lib/agents";
 import { tryReadWikiPageWithFrontmatter } from "@/lib/wiki";
 import { getPrincipal, type Principal } from "@/lib/auth";
 import { canReadFrontmatter } from "@/lib/authz";
 import { mapWithConcurrency, READ_CONCURRENCY } from "@/lib/concurrency";
 import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
-import { parseSources } from "@/lib/sources";
 import { truncateContextSections } from "@/mcp";
-import type { SourceEntry } from "@/lib/types";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -17,71 +16,11 @@ interface RouteParams {
 /** Separator used between concatenated page contents. */
 const PAGE_SEPARATOR = "\n\n---\n\n";
 
-/** Per-page metadata surfaced in the context response. */
-interface PageMeta {
-  confidence?: number;
-  expiry?: string;
-  disputed?: boolean;
-  updated?: string;
-  tags?: string[];
-  owner?: string;
-  /* — Provenance fields (added for #985) — */
-  source_url?: string;
-  sources?: SourceEntry[];
-  authors?: string[];
-  contributors?: string[];
-  supersedes?: string;
-  aliases?: string[];
-}
-
-/** A single page entry in the `pages` array of a context section. */
-interface PageEntry {
-  slug: string;
-  title: string;
-  meta: PageMeta;
-}
-
 /** Result from {@link loadPages}: content blob + per-page metadata. */
 interface LoadPagesResult {
   content: string;
   count: number;
   pages: PageEntry[];
-}
-
-/**
- * Extract the metadata fields from frontmatter that agents need
- * to make quality-informed decisions about each page.
- */
-function extractPageMeta(fm: Record<string, unknown>): PageMeta {
-  const meta: PageMeta = {};
-  if (typeof fm.confidence === "number") meta.confidence = fm.confidence;
-  if (typeof fm.expiry === "string") meta.expiry = fm.expiry;
-  if (fm.disputed === true || fm.disputed === "true") meta.disputed = true;
-  if (typeof fm.updated === "string") meta.updated = fm.updated;
-  if (Array.isArray(fm.tags)) meta.tags = fm.tags as string[];
-  if (typeof fm.owner === "string") meta.owner = fm.owner;
-
-  // — Provenance fields (#985) —
-  if (typeof fm.source_url === "string") meta.source_url = fm.source_url;
-
-  // `sources` is stored as a JSON-encoded string in frontmatter; parse it
-  // through the shared helper so agents get structured SourceEntry[] objects.
-  const parsed = parseSources(fm.sources as string | string[] | undefined);
-  if (parsed.length > 0) meta.sources = parsed;
-
-  if (Array.isArray(fm.authors) && fm.authors.length > 0) {
-    meta.authors = fm.authors as string[];
-  }
-  if (Array.isArray(fm.contributors) && fm.contributors.length > 0) {
-    meta.contributors = fm.contributors as string[];
-  }
-  if (typeof fm.supersedes === "string" && fm.supersedes !== "") {
-    meta.supersedes = fm.supersedes;
-  }
-  if (Array.isArray(fm.aliases) && fm.aliases.length > 0) {
-    meta.aliases = fm.aliases as string[];
-  }
-  return meta;
 }
 
 /**
