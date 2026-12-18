@@ -1,12 +1,29 @@
 "use client";
 
 // ---------------------------------------------------------------------------
-// EmbeddingSettings — embedding model field + rebuild vector index section
+// EmbeddingSettings — embedding provider + model fields + rebuild section
 // ---------------------------------------------------------------------------
 
+import { EMBEDDING_PROVIDERS } from "@/lib/providers";
+
+/** Human-readable labels for embedding providers. */
+const EMBEDDING_PROVIDER_LABELS: Record<string, string> = {
+  openai: "OpenAI",
+  google: "Google",
+  ollama: "Ollama",
+  "workers-ai": "Workers AI (Cloudflare)",
+};
+
+/** LLM providers that have no embedding models of their own. */
+const NO_EMBEDDING_PROVIDERS = new Set(["anthropic", "deepseek"]);
+
 export interface EmbeddingSettingsProps {
+  embeddingProvider: string;
+  setEmbeddingProvider: (v: string) => void;
   embeddingModel: string;
   setEmbeddingModel: (v: string) => void;
+  /** The effective LLM provider, used to show a hint when it lacks embeddings. */
+  llmProvider: string | null;
   rebuilding: boolean;
   onRebuild: () => void;
   rebuildResult: { ok: boolean; message: string } | null;
@@ -17,17 +34,61 @@ export interface EmbeddingSettingsProps {
 // ---------------------------------------------------------------------------
 
 export function EmbeddingSettings({
+  embeddingProvider,
+  setEmbeddingProvider,
   embeddingModel,
   setEmbeddingModel,
+  llmProvider,
   rebuilding,
   onRebuild,
   rebuildResult,
 }: EmbeddingSettingsProps) {
+  const showHint =
+    llmProvider != null &&
+    NO_EMBEDDING_PROVIDERS.has(llmProvider) &&
+    !embeddingProvider;
+
   return (
     <div>
+      {/* Embedding Provider */}
+      <label
+        htmlFor="embeddingProvider"
+        className="block text-sm font-medium text-foreground/80"
+      >
+        Embedding Provider{" "}
+        <span className="font-normal text-foreground/40">(optional)</span>
+      </label>
+      <select
+        id="embeddingProvider"
+        value={embeddingProvider}
+        onChange={(e) => setEmbeddingProvider(e.target.value)}
+        className="mt-1.5 block w-full rounded-md border border-foreground/20 bg-background px-3 py-2 text-sm text-foreground shadow-sm focus:border-foreground/40 focus:outline-none focus:ring-1 focus:ring-foreground/20"
+      >
+        <option value="">Auto-detect</option>
+        {EMBEDDING_PROVIDERS.map((p) => (
+          <option key={p} value={p}>
+            {EMBEDDING_PROVIDER_LABELS[p] ?? p}
+          </option>
+        ))}
+      </select>
+      <p className="mt-1 text-xs text-foreground/40">
+        Choose which provider supplies embeddings for vector search. Leave on
+        &ldquo;Auto-detect&rdquo; to use the env var or fall back to the LLM
+        provider.
+      </p>
+
+      {showHint && (
+        <p className="mt-1.5 text-xs text-amber-600 dark:text-amber-400">
+          ⚠ Your LLM provider ({llmProvider}) does not support embeddings.
+          Select a separate embedding provider (e.g. OpenAI or Google) to enable
+          vector search.
+        </p>
+      )}
+
+      {/* Embedding Model */}
       <label
         htmlFor="embeddingModel"
-        className="block text-sm font-medium text-foreground/80"
+        className="mt-4 block text-sm font-medium text-foreground/80"
       >
         Embedding Model{" "}
         <span className="font-normal text-foreground/40">(optional)</span>
@@ -41,8 +102,7 @@ export function EmbeddingSettings({
         className="mt-1.5 block w-full rounded-md border border-foreground/20 bg-background px-3 py-2 text-sm text-foreground shadow-sm focus:border-foreground/40 focus:outline-none focus:ring-1 focus:ring-foreground/20 font-mono"
       />
       <p className="mt-1 text-xs text-foreground/40">
-        Embeddings are supported with OpenAI and Google providers. Leave
-        empty to use the provider default.
+        Leave empty to use the provider default.
       </p>
       <div className="mt-3 flex items-center gap-3">
         <button

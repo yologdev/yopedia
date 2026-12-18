@@ -453,6 +453,8 @@ describe("CLI command execution", () => {
       modelSource: "default",
       configured: true,
       embeddingSupport: true,
+      embeddingProvider: null,
+      embeddingProviderSource: "none",
       embeddingModel: null,
       embeddingModelSource: "default",
       hasApiKey: true,

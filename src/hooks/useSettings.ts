@@ -16,6 +16,8 @@ export interface EffectiveSettings {
   modelSource: SettingSource;
   configured: boolean;
   embeddingSupport: boolean;
+  embeddingProvider: string | null;
+  embeddingProviderSource: SettingSource;
   embeddingModel: string | null;
   embeddingModelSource: SettingSource;
   hasApiKey: boolean;
@@ -50,11 +52,13 @@ export interface UseSettingsReturn {
   provider: string;
   model: string;
   ollamaBaseUrl: string;
+  embeddingProvider: string;
   embeddingModel: string;
   // Form setters
   setProvider: (v: string) => void;
   setModel: (v: string) => void;
   setOllamaBaseUrl: (v: string) => void;
+  setEmbeddingProvider: (v: string) => void;
   setEmbeddingModel: (v: string) => void;
   // Actions
   handleSave: (e: React.FormEvent) => Promise<void>;
@@ -85,6 +89,7 @@ export function useSettings(): UseSettingsReturn {
   const [provider, setProvider] = useState("");
   const [model, setModel] = useState("");
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState("");
+  const [embeddingProvider, setEmbeddingProvider] = useState("");
   const [embeddingModel, setEmbeddingModel] = useState("");
 
   // UI state
@@ -121,6 +126,11 @@ export function useSettings(): UseSettingsReturn {
         setOllamaBaseUrl(data.ollamaBaseUrl);
       } else {
         setOllamaBaseUrl("");
+      }
+      if (data.embeddingProviderSource === "config" && data.embeddingProvider) {
+        setEmbeddingProvider(data.embeddingProvider);
+      } else {
+        setEmbeddingProvider("");
       }
       if (data.embeddingModelSource === "config" && data.embeddingModel) {
         setEmbeddingModel(data.embeddingModel);
@@ -179,6 +189,13 @@ export function useSettings(): UseSettingsReturn {
       // Embedding model
       if (embeddingModel.trim()) {
         body.embeddingModel = embeddingModel.trim();
+      }
+
+      // Embedding provider — empty string means clear (auto-detect)
+      if (embeddingProvider) {
+        body.embeddingProvider = embeddingProvider;
+      } else {
+        body.embeddingProvider = null;
       }
 
       const res = await fetch("/api/settings", {
@@ -288,11 +305,13 @@ export function useSettings(): UseSettingsReturn {
     provider,
     model,
     ollamaBaseUrl,
+    embeddingProvider,
     embeddingModel,
     // Form setters
     setProvider,
     setModel,
     setOllamaBaseUrl,
+    setEmbeddingProvider,
     setEmbeddingModel,
     // Actions
     handleSave,
