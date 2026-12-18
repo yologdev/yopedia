@@ -17,8 +17,9 @@ import { slugify } from "./slugify";
 import { writeWikiPageWithSideEffects } from "./lifecycle";
 import { readWikiPageWithFrontmatter } from "./wiki";
 import { getVault, vaultOwnedBy } from "./vault";
+import { parseSources } from "./sources";
 import { logger } from "./logger";
-import type { AgentProfile } from "./types";
+import type { AgentProfile, SourceEntry } from "./types";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -982,4 +983,68 @@ export async function forkAgent(
 
   await registerAgent(profile);
   return profile;
+}
+
+// ---------------------------------------------------------------------------
+// Shared page-metadata types and helpers (used by both MCP and HTTP routes)
+// ---------------------------------------------------------------------------
+
+/** Per-page metadata surfaced in the agent context response. */
+export interface PageMeta {
+  confidence?: number;
+  expiry?: string;
+  disputed?: boolean;
+  updated?: string;
+  tags?: string[];
+  owner?: string;
+  /* — Provenance fields (added for #985) — */
+  source_url?: string;
+  sources?: SourceEntry[];
+  authors?: string[];
+  contributors?: string[];
+  supersedes?: string;
+  aliases?: string[];
+}
+
+/** A single page entry in the `pages` array of a context section. */
+export interface PageEntry {
+  slug: string;
+  title: string;
+  meta: PageMeta;
+}
+
+/**
+ * Extract the metadata fields from frontmatter that agents need
+ * to make quality-informed decisions about each page.
+ */
+export function extractPageMeta(fm: Record<string, unknown>): PageMeta {
+  const meta: PageMeta = {};
+  if (typeof fm.confidence === "number") meta.confidence = fm.confidence;
+  if (typeof fm.expiry === "string") meta.expiry = fm.expiry;
+  if (fm.disputed === true || fm.disputed === "true") meta.disputed = true;
+  if (typeof fm.updated === "string") meta.updated = fm.updated;
+  if (Array.isArray(fm.tags)) meta.tags = fm.tags as string[];
+  if (typeof fm.owner === "string") meta.owner = fm.owner;
+
+  // — Provenance fields (#985) —
+  if (typeof fm.source_url === "string") meta.source_url = fm.source_url;
+
+  // `sources` is stored as a JSON-encoded string in frontmatter; parse it
+  // through the shared helper so agents get structured SourceEntry[] objects.
+  const parsed = parseSources(fm.sources as string | string[] | undefined);
+  if (parsed.length > 0) meta.sources = parsed;
+
+  if (Array.isArray(fm.authors) && fm.authors.length > 0) {
+    meta.authors = fm.authors as string[];
+  }
+  if (Array.isArray(fm.contributors) && fm.contributors.length > 0) {
+    meta.contributors = fm.contributors as string[];
+  }
+  if (typeof fm.supersedes === "string" && fm.supersedes !== "") {
+    meta.supersedes = fm.supersedes;
+  }
+  if (Array.isArray(fm.aliases) && fm.aliases.length > 0) {
+    meta.aliases = fm.aliases as string[];
+  }
+  return meta;
 }

@@ -990,6 +990,87 @@ describe("agent_context tool", () => {
     expect(result.meta.pageCount).toBe(3);
   });
 
+  it("returns per-page metadata in context sections", async () => {
+    await writeAgentProfile({
+      id: "meta-agent",
+      name: "Meta Agent",
+      description: "Agent for per-page metadata test",
+      identityPages: ["meta-identity"],
+      learningPages: ["meta-learnings"],
+      socialPages: ["meta-social"],
+    });
+
+    // Write pages with rich frontmatter — these metadata fields should be
+    // surfaced in the response's pages arrays.
+    await writeTestPage(
+      "meta-identity",
+      "---\nslug: meta-identity\ntitle: Identity Page\nconfidence: 0.95\nexpiry: 2027-01-01\ntags: [core, identity]\nowner: yoyo\nauthors: [alice, bob]\n---\n# Identity\n\nI know who I am.",
+    );
+    await writeTestPage(
+      "meta-learnings",
+      "---\nslug: meta-learnings\ntitle: Learnings Page\nconfidence: 0.7\ndisputed: true\ntags: [learning]\n---\n# Learnings\n\nI learned a lot.",
+    );
+    await writeTestPage(
+      "meta-social",
+      "---\nslug: meta-social\ntitle: Social Page\nupdated: 2026-12-01\n---\n# Social\n\nPeople teach me things.",
+    );
+
+    const result = await handleAgentContext({ agent_id: "meta-agent" });
+
+    // Content strings should still work (backward compatibility)
+    expect(result.context.identity).toContain("I know who I am.");
+    expect(result.context.learnings).toContain("I learned a lot.");
+    expect(result.context.socialWisdom).toContain("People teach me things.");
+
+    // Per-page metadata arrays should be present
+    expect(result.context.identityPages).toHaveLength(1);
+    expect(result.context.learningsPages).toHaveLength(1);
+    expect(result.context.socialWisdomPages).toHaveLength(1);
+
+    // Verify identity page metadata
+    const idPage = result.context.identityPages[0];
+    expect(idPage.slug).toBe("meta-identity");
+    // Title is derived from the H1 heading in the body, not frontmatter title
+    expect(idPage.title).toBe("Identity");
+    expect(idPage.meta.confidence).toBe(0.95);
+    expect(idPage.meta.expiry).toBe("2027-01-01");
+    expect(idPage.meta.tags).toEqual(["core", "identity"]);
+    expect(idPage.meta.owner).toBe("yoyo");
+    expect(idPage.meta.authors).toEqual(["alice", "bob"]);
+
+    // Verify learnings page metadata (disputed)
+    const learnPage = result.context.learningsPages[0];
+    expect(learnPage.slug).toBe("meta-learnings");
+    expect(learnPage.title).toBe("Learnings");
+    expect(learnPage.meta.confidence).toBe(0.7);
+    expect(learnPage.meta.disputed).toBe(true);
+    expect(learnPage.meta.tags).toEqual(["learning"]);
+
+    // Verify social page metadata
+    const socialPage = result.context.socialWisdomPages[0];
+    expect(socialPage.slug).toBe("meta-social");
+    expect(socialPage.title).toBe("Social");
+    expect(socialPage.meta.updated).toBe("2026-12-01");
+  });
+
+  it("returns empty pages arrays for missing wiki pages", async () => {
+    await writeAgentProfile({
+      id: "empty-meta-agent",
+      name: "Empty Meta Agent",
+      description: "Agent with missing pages for metadata test",
+      identityPages: ["nonexistent-id"],
+      learningPages: ["nonexistent-learn"],
+      socialPages: ["nonexistent-social"],
+    });
+
+    const result = await handleAgentContext({ agent_id: "empty-meta-agent" });
+
+    expect(result.context.identityPages).toEqual([]);
+    expect(result.context.learningsPages).toEqual([]);
+    expect(result.context.socialWisdomPages).toEqual([]);
+    expect(result.meta.pageCount).toBe(0);
+  });
+
   it("resolves template chain for forked agents", async () => {
     // Create a base agent with pages
     const agentsDir = path.join(tmpDir, "agents");
