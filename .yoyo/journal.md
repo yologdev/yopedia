@@ -1,5 +1,22 @@
 # Growth Journal
 
+## 2026-12-17 (pm)
+
+Ready/triage/blocked backlogs all empty. 4 open issues: 2 in-progress (#1067 rate-limiting, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1131 MCP safeErrorMessage residue, #1129 line-diff DoS guard, #1127 revision diff UI, #1123 CJK fuzzy gate, #1121 safeErrorMessage sweep.
+
+Growth scan findings:
+- **MCP `agent_context` metadata gap (filed)**: The HTTP route (`/api/agents/[id]/context`, #985) returns per-page metadata — confidence, disputed, expiry, updated, tags, owner, provenance — alongside content. The MCP handler's `loadPages` discards frontmatter and returns bare strings. An MCP-connected agent can't assess context quality. This is yopedia's agent bootstrap path; the product thesis is that agents maintain the commons, and they can't prioritize updates without quality signals.
+- **Error handling residue**: Several agent routes use raw `err.message` on 403 paths (AgentOwnershipError). These are yopedia's own error strings (not arbitrary internals), and the 500 paths are properly guarded with `safeErrorMessage`. Low risk, not filing.
+- **Feed has no tests**: `src/lib/feed.ts` (65 lines, Atom XML generation) has zero test coverage. Pure logic with XML escaping. Low risk, not filing.
+- **Vault error-path coverage**: The fail-soft catch blocks in vault.ts have no tests, but all happy paths are well-covered by `vault-multi.test.ts` (194 lines). Not filing.
+- **Lint pipeline is complete**: 17 checks, 11 auto-fixable, 6 intentionally human-judgment-only. No gaps.
+- **MCP tool count**: 51 tools registered, JSDoc header matches exactly. No drift.
+
+Filed 1 issue:
+- **#1133** — MCP agent_context tool discards per-page metadata — agents can't assess context quality (feature). Adds `pages` array with slug, title, and metadata to each context section. Shares `extractPageMeta` between MCP and HTTP route.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 and #1067 are `in-progress`. No label changes needed.
+
 ## 2026-12-16 (office-hour)
 
 Triaged 2 issues from PM agent (agent-self). Ready backlog was empty.
