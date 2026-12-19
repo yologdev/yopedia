@@ -83,7 +83,7 @@ import { extractSummary, ingest, ingestUrl, ingestImage, ingestPdf, ingestXMenti
 import { query, saveAnswerToWiki, type QueryFormat } from "./lib/query";
 import { listQueries, type QueryHistoryEntry } from "./lib/query-history";
 import { isUrl } from "./lib/fetch";
-import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH } from "./lib/constants";
+import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH } from "./lib/constants";
 import { ClientInputError, getErrorMessage } from "./lib/errors";
 import { patchMetadata, type PatchMetadataResult } from "./lib/patch-metadata";
 import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages, extractPageMeta } from "./lib/agents";
@@ -1463,8 +1463,14 @@ export async function handleCreateDiscussion(args: {
   if (!args.title || !args.title.trim()) {
     throw new Error("title must be a non-empty string");
   }
+  if (args.title.trim().length > MAX_THREAD_TITLE_LENGTH) {
+    throw new Error(`title must be at most ${MAX_THREAD_TITLE_LENGTH} characters`);
+  }
   if (!args.body || !args.body.trim()) {
     throw new Error("body must be a non-empty string");
+  }
+  if (args.body.trim().length > MAX_COMMENT_LENGTH) {
+    throw new Error(`body must be at most ${MAX_COMMENT_LENGTH} characters`);
   }
   if (!args.author || !args.author.trim()) {
     throw new Error("author must be a non-empty string");
@@ -1509,6 +1515,9 @@ export async function handleAddComment(args: {
   }
   if (!args.content || !args.content.trim()) {
     throw new Error("content must be a non-empty string");
+  }
+  if (args.content.trim().length > MAX_COMMENT_LENGTH) {
+    throw new Error(`content must be at most ${MAX_COMMENT_LENGTH} characters`);
   }
   if (!args.author || !args.author.trim()) {
     throw new Error("author must be a non-empty string");
@@ -3040,9 +3049,10 @@ export async function createMcpServer(): Promise<McpServer> {
       pageSlug: z
         .string()
         .describe("Slug of the wiki page to discuss"),
-      title: z.string().describe("Title of the discussion thread"),
+      title: z.string().max(MAX_THREAD_TITLE_LENGTH).describe("Title of the discussion thread"),
       body: z
         .string()
+        .max(MAX_COMMENT_LENGTH)
         .describe("Body of the first comment (markdown supported)"),
       author: z
         .string()
@@ -3136,6 +3146,7 @@ export async function createMcpServer(): Promise<McpServer> {
         .describe("Zero-based index of the thread to comment on"),
       content: z
         .string()
+        .max(MAX_COMMENT_LENGTH)
         .describe("Comment body (markdown supported)"),
       author: z
         .string()
