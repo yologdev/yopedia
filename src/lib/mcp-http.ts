@@ -708,9 +708,14 @@ export const MCP_TOOLS: ToolDef[] = [
   {
     name: "list_revisions",
     description:
-      "List revision history for a wiki page (public, read-only). Returns timestamps and metadata.",
+      "List revision history for a wiki page (public, read-only). Returns timestamps and metadata. " +
+      "Supports offset/limit pagination; response includes total count.",
     inputSchema: schema(
-      { slug: str("Slug of the wiki page") },
+      {
+        slug: str("Slug of the wiki page"),
+        offset: { type: "number", description: "Number of revisions to skip (default 0)" },
+        limit: { type: "number", description: "Maximum revisions to return (default 50, max 200)" },
+      },
       ["slug"],
     ),
     write: false,

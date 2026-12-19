@@ -4455,6 +4455,7 @@ describe("list_revisions", () => {
     const result = await handleListRevisions({ slug: "test-page" });
     expect(result.slug).toBe("test-page");
     expect(result.revisions).toEqual([]);
+    expect(result.total).toBe(0);
   });
 
   it("returns revisions after a page is updated", async () => {
@@ -4470,12 +4471,49 @@ describe("list_revisions", () => {
     const result = await handleListRevisions({ slug: "test-page" });
     expect(result.slug).toBe("test-page");
     expect(result.revisions).toHaveLength(1);
+    expect(result.total).toBe(1);
     expect(result.revisions[0].slug).toBe("test-page");
     expect(result.revisions[0].author).toBe("yoyo");
     expect(result.revisions[0].reason).toBe("initial save");
     expect(typeof result.revisions[0].timestamp).toBe("number");
     expect(typeof result.revisions[0].date).toBe("string");
     expect(typeof result.revisions[0].sizeBytes).toBe("number");
+  });
+
+  it("respects offset and limit for pagination", async () => {
+    await writeTestPage("test-page", "---\ntitle: Test\n---\n# Test\nHello");
+    const { saveRevision } = await import("../../lib/revisions");
+    const { tenantForOwner } = await import("../wiki");
+    const tenant = tenantForOwner(undefined);
+
+    // Create 3 revisions with distinct timestamps
+    for (let i = 0; i < 3; i++) {
+      await saveRevision("test-page", `---\ntitle: Test\n---\n# Test\nVersion ${i}`, "yoyo", `edit ${i}`, tenant);
+      // Small delay to ensure distinct timestamps
+      await new Promise((r) => setTimeout(r, 15));
+    }
+
+    // Get all 3
+    const all = await handleListRevisions({ slug: "test-page", offset: 0, limit: 10 });
+    expect(all.revisions).toHaveLength(3);
+    expect(all.total).toBe(3);
+
+    // Get first 2
+    const first = await handleListRevisions({ slug: "test-page", offset: 0, limit: 2 });
+    expect(first.revisions).toHaveLength(2);
+    expect(first.total).toBe(3);
+
+    // Get last 1 via offset
+    const last = await handleListRevisions({ slug: "test-page", offset: 2, limit: 10 });
+    expect(last.revisions).toHaveLength(1);
+    expect(last.total).toBe(3);
+  });
+
+  it("defaults to first page when offset/limit are omitted", async () => {
+    await writeTestPage("test-page", "---\ntitle: Test\n---\n# Test\nHello");
+    const result = await handleListRevisions({ slug: "test-page" });
+    expect(result.total).toBe(0);
+    expect(result.revisions).toEqual([]);
   });
 
   it("throws for a nonexistent page", async () => {
