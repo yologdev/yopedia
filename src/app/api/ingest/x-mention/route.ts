@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ingestXMention } from "@/lib/ingest";
+import { createIngestJob } from "@/lib/ingest-jobs";
+import { enqueueOrInline } from "@/lib/ingest-async";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { safeErrorMessage } from "@/lib/errors";
@@ -56,14 +58,33 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const trimmedUrl = url.trim();
+    const trimmedTriggeredBy = triggeredBy.trim();
+
     // `triggeredBy` (the X handle) stays as source provenance; the page owner
     // and author are the authenticated principal (Phase 1: the caller is the
     // logged-in user; the @yoyoevolve service loop is a later phase).
-    const result = await ingestXMention(url.trim(), triggeredBy.trim(), {
-      author: principal.handle,
-      owner: principal.handle,
-    });
-    return NextResponse.json(result);
+    const jobId = crypto.randomUUID();
+    await createIngestJob({ jobId, url: trimmedUrl, owner: principal.handle });
+
+    return await enqueueOrInline(
+      jobId,
+      {
+        kind: "ingest",
+        url: trimmedUrl,
+        owner: principal.handle,
+        author: principal.handle,
+        sourceType: "x-mention",
+        triggeredBy: trimmedTriggeredBy,
+        jobId,
+      },
+      async () => {
+        return await ingestXMention(trimmedUrl, trimmedTriggeredBy, {
+          author: principal.handle,
+          owner: principal.handle,
+        });
+      },
+    );
   } catch (error) {
     logger.error("ingest-x-mention", "X mention ingest error", error);
     return NextResponse.json(
