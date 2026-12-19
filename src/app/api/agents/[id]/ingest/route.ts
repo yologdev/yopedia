@@ -10,6 +10,7 @@ import {
   deriveTitleFromContent,
   type IngestOptions,
 } from "@/lib/ingest";
+import { MAX_CONTENT_LENGTH } from "@/lib/constants";
 import { type Task } from "@/lib/tasks";
 import { createIngestJob } from "@/lib/ingest-jobs";
 import { enqueueOrInline } from "@/lib/ingest-async";
@@ -170,6 +171,17 @@ export async function POST(req: Request, { params }: RouteParams) {
     if (!url && !text && !imageUrl && !pdfUrl) {
       return NextResponse.json(
         { error: "Provide a 'url', 'text', 'imageUrl', or 'pdfUrl' to ingest." },
+        { status: 400 },
+      );
+    }
+
+    // Guard: reject text payloads exceeding the content-size cap (same as the
+    // interactive ingest route and MCP handleIngestText).
+    if (text && text.length > MAX_CONTENT_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Text content too large: ${text.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the input.`,
+        },
         { status: 400 },
       );
     }
