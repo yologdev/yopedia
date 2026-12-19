@@ -17,14 +17,27 @@ vi.mock("@/lib/auth", () => ({
   getServicePrincipal: vi.fn(() => null),
 }));
 
+// The async ingest path uses enqueueTask + createIngestJob + updateIngestJob.
+// Default to OFF-WORKERS (queue-absent) so the inline fallback runs ingestXMention.
+vi.mock("@/lib/tasks", () => ({ enqueueTask: vi.fn(async () => false) }));
+
+vi.mock("@/lib/ingest-jobs", () => ({
+  createIngestJob: vi.fn(async () => ({})),
+  updateIngestJob: vi.fn(async () => ({})),
+}));
+
 import { ingestXMention } from "@/lib/ingest";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
+import { enqueueTask } from "@/lib/tasks";
+import { createIngestJob } from "@/lib/ingest-jobs";
 import { POST } from "@/app/api/ingest/x-mention/route";
 import type { IngestResult } from "@/lib/types";
 
 const mockedIngestXMention = vi.mocked(ingestXMention);
 const mockedGetPrincipal = vi.mocked(getPrincipal);
 const mockedGetServicePrincipal = vi.mocked(getServicePrincipal);
+const mockedEnqueue = vi.mocked(enqueueTask);
+const mockedCreateJob = vi.mocked(createIngestJob);
 
 function makeRequest(body: unknown, token?: string): NextRequest {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -40,6 +53,13 @@ beforeEach(() => {
   mockedIngestXMention.mockReset();
   mockedGetPrincipal.mockResolvedValue({ id: "test-user", handle: "test-user" });
   mockedGetServicePrincipal.mockReturnValue(null);
+  // Default to the OFF-WORKERS (queue-absent) path so tests that assert
+  // ingestXMention was called exercise the inline fallback.  Tests that assert
+  // the queued `{queued,jobId}` response set this to `true` explicitly.
+  mockedEnqueue.mockReset();
+  mockedEnqueue.mockResolvedValue(false);
+  mockedCreateJob.mockReset();
+  mockedCreateJob.mockResolvedValue({} as never);
 });
 
 // ---------------------------------------------------------------------------
@@ -158,9 +178,9 @@ describe("POST /api/ingest/x-mention", () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Success path
+  // Async response shape (enqueueOrInline)
   // ---------------------------------------------------------------------------
-  describe("success", () => {
+  describe("async response shape", () => {
     const fakeResult: IngestResult = {
       rawPath: "raw/ai-thoughts.md",
       primarySlug: "ai-thoughts",
@@ -170,7 +190,48 @@ describe("POST /api/ingest/x-mention", () => {
       sourceUrl: "https://x.com/karpathy/status/12345",
     };
 
-    it("returns 200 and IngestResult on success", async () => {
+    it("creates an ingest job before dispatching", async () => {
+      mockedIngestXMention.mockResolvedValue(fakeResult);
+
+      await POST(
+        makeRequest({
+          url: "https://x.com/karpathy/status/12345",
+          triggeredBy: "@yoyo",
+        }),
+      );
+
+      expect(mockedCreateJob).toHaveBeenCalledWith(
+        expect.objectContaining({
+          url: "https://x.com/karpathy/status/12345",
+          owner: "test-user",
+        }),
+      );
+      // jobId should be a UUID
+      const { jobId } = mockedCreateJob.mock.calls[0][0];
+      expect(typeof jobId).toBe("string");
+      expect(jobId.length).toBeGreaterThan(0);
+    });
+
+    it("returns { queued, jobId } when the queue accepts the task", async () => {
+      mockedEnqueue.mockResolvedValue(true);
+
+      const res = await POST(
+        makeRequest({
+          url: "https://x.com/karpathy/status/12345",
+          triggeredBy: "@yoyo",
+        }),
+      );
+
+      expect(res.status).toBe(200);
+      const data = await res.json();
+      expect(data.queued).toBe(true);
+      expect(typeof data.jobId).toBe("string");
+      // ingestXMention should NOT have been called — work is deferred to the queue consumer.
+      expect(mockedIngestXMention).not.toHaveBeenCalled();
+    });
+
+    it("returns { queued, jobId, slug } on inline fallback (off-Workers)", async () => {
+      mockedEnqueue.mockResolvedValue(false);
       mockedIngestXMention.mockResolvedValue(fakeResult);
 
       const res = await POST(
@@ -182,12 +243,12 @@ describe("POST /api/ingest/x-mention", () => {
 
       expect(res.status).toBe(200);
       const data = await res.json();
-      expect(data.primarySlug).toBe("ai-thoughts");
-      expect(data.wikiPages).toEqual(["ai-thoughts", "machine-learning"]);
-      expect(data.indexUpdated).toBe(true);
+      expect(data.queued).toBe(true);
+      expect(typeof data.jobId).toBe("string");
+      expect(data.slug).toBe("ai-thoughts");
     });
 
-    it("passes trimmed url and triggeredBy to ingestXMention", async () => {
+    it("passes trimmed url and triggeredBy to ingestXMention (inline path)", async () => {
       mockedIngestXMention.mockResolvedValue(fakeResult);
 
       await POST(
@@ -209,7 +270,7 @@ describe("POST /api/ingest/x-mention", () => {
   // Error path
   // ---------------------------------------------------------------------------
   describe("error handling", () => {
-    it("returns 500 when ingestXMention throws", async () => {
+    it("returns 500 when ingestXMention throws (inline path)", async () => {
       mockedIngestXMention.mockRejectedValue(new Error("fetch failed"));
 
       const res = await POST(
