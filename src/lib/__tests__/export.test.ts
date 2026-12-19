@@ -7,6 +7,7 @@ import { convertToObsidianLinks, normalizeVaultAssetPaths } from "../export";
 import { writeWikiPage, updateIndex, ensureDirectories, rawRelPath } from "../wiki";
 import { serializeFrontmatter } from "../frontmatter";
 import { getStorage, _resetStorage } from "../storage";
+import { MAX_EXPORT_PAGES } from "../constants";
 
 describe("convertToObsidianLinks", () => {
   it("converts a basic internal link", () => {
@@ -210,6 +211,29 @@ describe("GET /api/wiki/export — scoped vault", () => {
       expect(body).toHaveProperty("error");
       expect(typeof body.error).toBe("string");
       expect(body).not.toHaveProperty("details");
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("returns 400 when page count exceeds MAX_EXPORT_PAGES", async () => {
+    // Stub listReadableWikiPages to return more entries than the cap allows.
+    const wiki = await import("../wiki");
+    const fakePages = Array.from({ length: MAX_EXPORT_PAGES + 1 }, (_, i) => ({
+      slug: `page-${i}`,
+      title: `Page ${i}`,
+      summary: "",
+      tags: [] as string[],
+    }));
+    const spy = vi.spyOn(wiki, "listReadableWikiPages").mockResolvedValue(fakePages);
+
+    try {
+      const { GET } = await import("../../app/api/wiki/export/route");
+      const res = await GET(new Request("http://localhost/api/wiki/export") as never);
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.error).toContain(String(MAX_EXPORT_PAGES));
+      expect(body.error).toContain("scope");
     } finally {
       spy.mockRestore();
     }

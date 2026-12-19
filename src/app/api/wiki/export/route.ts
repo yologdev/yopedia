@@ -6,6 +6,7 @@ import { isEnoent, safeErrorMessage } from "@/lib/errors";
 import { getPrincipal } from "@/lib/auth";
 import { expandMineScope, resolveScope } from "@/lib/search";
 import { convertToObsidianLinks, normalizeVaultAssetPaths } from "@/lib/export";
+import { MAX_EXPORT_PAGES } from "@/lib/constants";
 
 /**
  * GET /api/wiki/export[?scope=mine|owner:<handle>]
@@ -35,6 +36,15 @@ export async function GET(req: NextRequest) {
       pages = pages.filter((p) => scopeSet.has(p.slug));
       const ownerMatch = expanded.match(/^owner:(.+)$/);
       if (ownerMatch) vaultName = ownerMatch[1].trim() || vaultName;
+    }
+
+    if (pages.length > MAX_EXPORT_PAGES) {
+      return Response.json(
+        {
+          error: `Export contains ${pages.length} pages, exceeding the ${MAX_EXPORT_PAGES}-page limit. Please narrow your export with a scope filter (e.g. ?scope=owner:<handle>).`,
+        },
+        { status: 400 },
+      );
     }
 
     if (pages.length === 0) {
