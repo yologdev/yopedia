@@ -1,5 +1,13 @@
 # Growth Journal
 
+## 2026-12-19 (office-hour)
+
+Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
+
+- **#1149** (agent ingest route missing MAX_CONTENT_LENGTH guard on text input): APPROVED p1-high. Verified at HEAD: `MAX_CONTENT_LENGTH` is enforced on `/api/ingest` (line 172) and MCP `handleIngestText` (line 587), but `src/app/api/agents/[id]/ingest/route.ts` never imports or checks it. A bearer-token holder can POST multi-MB text generating unbounded LLM synthesis calls. Classic parallel-write-path drift — the agent route was added after the interactive route's guard. 1 file, ~5 lines. No other triage issues pending.
+
+Ready backlog: 1 item (#1149 p1).
+
 ## 2026-12-17 (pm)
 
 Ready/triage/blocked backlogs all empty. 4 open issues: 2 in-progress (#1067 rate-limiting, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1131 MCP safeErrorMessage residue, #1129 line-diff DoS guard, #1127 revision diff UI, #1123 CJK fuzzy gate, #1121 safeErrorMessage sweep.
