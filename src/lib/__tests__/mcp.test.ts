@@ -59,6 +59,7 @@ import { _resetStorage } from "../storage";
 import { _resetConfigCache } from "../config";
 import { parseFrontmatter } from "../frontmatter";
 import { registerAgent } from "../agents";
+import { MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH } from "../constants";
 
 // ---------------------------------------------------------------------------
 // Mock fetchUrlContent, fetchImageBytes, and storeImageBytes so no test makes
@@ -3179,6 +3180,60 @@ describe("create_discussion", () => {
       }),
     ).rejects.toThrow("author must be a non-empty string");
   });
+
+  it("throws when title exceeds MAX_THREAD_TITLE_LENGTH", async () => {
+    const longTitle = "x".repeat(MAX_THREAD_TITLE_LENGTH + 1);
+    await expect(
+      handleCreateDiscussion({
+        pageSlug: "some-page",
+        title: longTitle,
+        body: "Test body",
+        author: "yoyo",
+      }),
+    ).rejects.toThrow(`title must be at most ${MAX_THREAD_TITLE_LENGTH} characters`);
+  });
+
+  it("accepts a title at exactly MAX_THREAD_TITLE_LENGTH", async () => {
+    await writeTestPage(
+      "title-exact-len",
+      "---\ntags: [test]\n---\n# Title Exact\n\nContent.",
+    );
+    const exactTitle = "x".repeat(MAX_THREAD_TITLE_LENGTH);
+    const result = await handleCreateDiscussion({
+      pageSlug: "title-exact-len",
+      title: exactTitle,
+      body: "Test body",
+      author: "yoyo",
+    });
+    expect(result.title).toBe(exactTitle);
+  });
+
+  it("throws when body exceeds MAX_COMMENT_LENGTH", async () => {
+    const longBody = "y".repeat(MAX_COMMENT_LENGTH + 1);
+    await expect(
+      handleCreateDiscussion({
+        pageSlug: "some-page",
+        title: "Normal title",
+        body: longBody,
+        author: "yoyo",
+      }),
+    ).rejects.toThrow(`body must be at most ${MAX_COMMENT_LENGTH} characters`);
+  });
+
+  it("accepts a body at exactly MAX_COMMENT_LENGTH", async () => {
+    await writeTestPage(
+      "body-exact-len",
+      "---\ntags: [test]\n---\n# Body Exact\n\nContent.",
+    );
+    const exactBody = "y".repeat(MAX_COMMENT_LENGTH);
+    const result = await handleCreateDiscussion({
+      pageSlug: "body-exact-len",
+      title: "Normal title",
+      body: exactBody,
+      author: "yoyo",
+    });
+    expect(result.comments[0].body).toBe(exactBody);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -3462,6 +3517,39 @@ describe("add_comment", () => {
         author: "yoyo",
       }),
     ).rejects.toThrow("thread index 99 not found");
+  });
+
+  it("throws when content exceeds MAX_COMMENT_LENGTH", async () => {
+    const longContent = "z".repeat(MAX_COMMENT_LENGTH + 1);
+    await expect(
+      handleAddComment({
+        pageSlug: "some-page",
+        threadIndex: 0,
+        content: longContent,
+        author: "yoyo",
+      }),
+    ).rejects.toThrow(`content must be at most ${MAX_COMMENT_LENGTH} characters`);
+  });
+
+  it("accepts content at exactly MAX_COMMENT_LENGTH", async () => {
+    await writeTestPage(
+      "comment-exact-len",
+      "---\ntags: [test]\n---\n# Comment Exact\n\nContent.",
+    );
+    await handleCreateDiscussion({
+      pageSlug: "comment-exact-len",
+      title: "Thread for length test",
+      body: "Opening message",
+      author: "yoyo",
+    });
+    const exactContent = "z".repeat(MAX_COMMENT_LENGTH);
+    const result = await handleAddComment({
+      pageSlug: "comment-exact-len",
+      threadIndex: 0,
+      content: exactContent,
+      author: "yoyo",
+    });
+    expect(result.body).toBe(exactContent);
   });
 });
 
