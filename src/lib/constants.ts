@@ -53,6 +53,25 @@ export const MAX_AUTO_TAGS = 6;
  */
 export const TAG_VOCAB_LIMIT = 60;
 
+// ---- Discussions ----------------------------------------------------------
+
+/**
+ * Maximum length of a discussion comment or thread body (50 000 chars).
+ *
+ * Same order as {@link MAX_CONTENT_LENGTH} — large enough for detailed
+ * technical write-ups but prevents multi-megabyte payloads from reaching
+ * storage unchecked.
+ */
+export const MAX_COMMENT_LENGTH = 50_000;
+
+/**
+ * Maximum length of a discussion thread title (500 chars).
+ *
+ * Titles are shown in listings and notifications; keeping them bounded
+ * ensures they stay displayable in a single line or card.
+ */
+export const MAX_THREAD_TITLE_LENGTH = 500;
+
 // ---- Batch ingest ---------------------------------------------------------
 
 /** Maximum number of URLs accepted in a single batch-ingest request. */

@@ -5,6 +5,7 @@ import { getPrincipal } from "@/lib/auth";
 import { canReadSlug } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 
 type RouteParams = { params: Promise<{ slug: string }> };
@@ -90,9 +91,21 @@ export async function POST(req: Request, { params }: RouteParams) {
         { status: 400 },
       );
     }
+    if (title.trim().length > MAX_THREAD_TITLE_LENGTH) {
+      return NextResponse.json(
+        { error: `title must be at most ${MAX_THREAD_TITLE_LENGTH} characters` },
+        { status: 400 },
+      );
+    }
     if (typeof threadBody !== "string" || threadBody.trim().length === 0) {
       return NextResponse.json(
         { error: "body must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+    if (threadBody.trim().length > MAX_COMMENT_LENGTH) {
+      return NextResponse.json(
+        { error: `body must be at most ${MAX_COMMENT_LENGTH} characters` },
         { status: 400 },
       );
     }

@@ -5,6 +5,7 @@ import { getPrincipal } from "@/lib/auth";
 import { canReadSlug } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { MAX_COMMENT_LENGTH } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 
 type RouteParams = { params: Promise<{ slug: string; threadIndex: string }> };
@@ -73,6 +74,12 @@ export async function POST(req: Request, { params }: RouteParams) {
     if (typeof commentBody !== "string" || commentBody.trim().length === 0) {
       return NextResponse.json(
         { error: "body must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+    if (commentBody.trim().length > MAX_COMMENT_LENGTH) {
+      return NextResponse.json(
+        { error: `body must be at most ${MAX_COMMENT_LENGTH} characters` },
         { status: 400 },
       );
     }
