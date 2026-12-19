@@ -5,6 +5,7 @@ import path from "path";
 import {
   saveRevision,
   listRevisions,
+  listRevisionsPage,
   listRevisionAuthors,
   readRevision,
   readRevisionMeta,
@@ -126,6 +127,97 @@ describe("listRevisions", () => {
     expect(revisions[0].author).toBeUndefined();
     expect(revisions[1].author).toBe("alice");
     expect(revisions[2].author).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Paginated revision listing
+// ---------------------------------------------------------------------------
+describe("listRevisionsPage", () => {
+  it("returns paginated revisions with total count", async () => {
+    await ensureDirectories();
+    const dir = getRevisionsDir("paginated");
+    await fs.mkdir(dir, { recursive: true });
+
+    // Create 5 revisions
+    for (let i = 1; i <= 5; i++) {
+      await fs.writeFile(path.join(dir, `${i}000000000000.md`), `v${i}`, "utf-8");
+    }
+
+    const result = await listRevisionsPage("paginated", 0, 3);
+    expect(result.total).toBe(5);
+    expect(result.revisions).toHaveLength(3);
+    // Newest first
+    expect(result.revisions[0].timestamp).toBe(5000000000000);
+    expect(result.revisions[1].timestamp).toBe(4000000000000);
+    expect(result.revisions[2].timestamp).toBe(3000000000000);
+  });
+
+  it("returns correct slice with offset", async () => {
+    await ensureDirectories();
+    const dir = getRevisionsDir("paginated-offset");
+    await fs.mkdir(dir, { recursive: true });
+
+    for (let i = 1; i <= 5; i++) {
+      await fs.writeFile(path.join(dir, `${i}000000000000.md`), `v${i}`, "utf-8");
+    }
+
+    const result = await listRevisionsPage("paginated-offset", 2, 2);
+    expect(result.total).toBe(5);
+    expect(result.revisions).toHaveLength(2);
+    // Offset 2 from newest-first: skip 5000, 4000 → get 3000, 2000
+    expect(result.revisions[0].timestamp).toBe(3000000000000);
+    expect(result.revisions[1].timestamp).toBe(2000000000000);
+  });
+
+  it("returns empty revisions when offset exceeds total", async () => {
+    await ensureDirectories();
+    const dir = getRevisionsDir("paginated-beyond");
+    await fs.mkdir(dir, { recursive: true });
+
+    await fs.writeFile(path.join(dir, "1000000000000.md"), "v1", "utf-8");
+
+    const result = await listRevisionsPage("paginated-beyond", 10, 5);
+    expect(result.total).toBe(1);
+    expect(result.revisions).toHaveLength(0);
+  });
+
+  it("returns empty result for pages with no revisions", async () => {
+    await ensureDirectories();
+    const result = await listRevisionsPage("no-history-paged", 0, 50);
+    expect(result.total).toBe(0);
+    expect(result.revisions).toEqual([]);
+  });
+
+  it("returns all when limit exceeds total", async () => {
+    await ensureDirectories();
+    const dir = getRevisionsDir("paginated-small");
+    await fs.mkdir(dir, { recursive: true });
+
+    await fs.writeFile(path.join(dir, "1000000000000.md"), "v1", "utf-8");
+    await fs.writeFile(path.join(dir, "2000000000000.md"), "v2", "utf-8");
+
+    const result = await listRevisionsPage("paginated-small", 0, 100);
+    expect(result.total).toBe(2);
+    expect(result.revisions).toHaveLength(2);
+  });
+
+  it("includes author and reason from meta sidecars", async () => {
+    await ensureDirectories();
+    const dir = getRevisionsDir("paginated-meta");
+    await fs.mkdir(dir, { recursive: true });
+
+    await fs.writeFile(path.join(dir, "1000000000000.md"), "v1", "utf-8");
+    await fs.writeFile(
+      path.join(dir, "1000000000000.meta.json"),
+      JSON.stringify({ author: "alice", reason: "initial" }),
+      "utf-8",
+    );
+
+    const result = await listRevisionsPage("paginated-meta", 0, 50);
+    expect(result.revisions).toHaveLength(1);
+    expect(result.revisions[0].author).toBe("alice");
+    expect(result.revisions[0].reason).toBe("initial");
   });
 });
 

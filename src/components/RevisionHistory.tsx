@@ -30,7 +30,9 @@ export function RevisionHistory({ slug }: RevisionHistoryProps) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [revisions, setRevisions] = useState<Revision[] | null>(null);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Viewing a specific revision
@@ -48,23 +50,48 @@ export function RevisionHistory({ slug }: RevisionHistoryProps) {
   const [diffResult, setDiffResult] = useState<DiffResponse | null>(null);
   const [diffLoading, setDiffLoading] = useState(false);
 
+  const PAGE_SIZE = 50;
+
   const fetchRevisions = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/wiki/${slug}/revisions`);
+      const res = await fetch(`/api/wiki/${slug}/revisions?limit=${PAGE_SIZE}&offset=0`);
       if (!res.ok) {
         const body = (await res.json().catch(() => ({}))) as { error?: string };
         throw new Error(body.error ?? `Failed to load revisions (${res.status})`);
       }
-      const data = (await res.json()) as { revisions: Revision[] };
+      const data = (await res.json()) as { revisions: Revision[]; total: number };
       setRevisions(data.revisions);
+      setTotal(data.total);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
       setLoading(false);
     }
   }, [slug]);
+
+  const fetchMore = useCallback(async () => {
+    if (!revisions) return;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/wiki/${slug}/revisions?limit=${PAGE_SIZE}&offset=${revisions.length}`,
+      );
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(body.error ?? `Failed to load revisions (${res.status})`);
+      }
+      const data = (await res.json()) as { revisions: Revision[]; total: number };
+      setRevisions((prev) => [...(prev ?? []), ...data.revisions]);
+      setTotal(data.total);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unknown error");
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [slug, revisions]);
 
   function handleToggle() {
     const willOpen = !open;
@@ -321,6 +348,22 @@ export function RevisionHistory({ slug }: RevisionHistoryProps) {
                   />
                 ))}
               </ul>
+
+              {/* Load more */}
+              {revisions.length < total && (
+                <div className="mt-4 text-center">
+                  <button
+                    type="button"
+                    onClick={fetchMore}
+                    disabled={loadingMore}
+                    className="rounded border border-foreground/20 px-4 py-2 text-sm text-foreground/60 hover:bg-foreground/5 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  >
+                    {loadingMore
+                      ? "Loading…"
+                      : `Load more (${revisions.length} of ${total})`}
+                  </button>
+                </div>
+              )}
             </>
           )}
         </div>

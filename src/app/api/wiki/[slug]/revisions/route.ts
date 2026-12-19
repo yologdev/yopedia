@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { readWikiPageWithFrontmatter, writeWikiPageWithSideEffects, tenantForOwner } from "@/lib/wiki";
-import { listRevisions, readRevision, readRevisionMeta, diffRevisions } from "@/lib/revisions";
+import { listRevisionsPage, readRevision, readRevisionMeta, diffRevisions } from "@/lib/revisions";
 import { extractSummary } from "@/lib/ingest";
 import { serializeFrontmatter } from "@/lib/frontmatter";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadSlug, canWriteFrontmatter, canReadFrontmatter } from "@/lib/authz";
 import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT } from "@/lib/constants";
 
 type RouteParams = { params: Promise<{ slug: string }> };
 
@@ -112,9 +113,19 @@ export async function GET(req: Request, { params }: RouteParams) {
       });
     }
 
-    // List all revisions.
-    const revisions = await listRevisions(slug, tenant);
-    return NextResponse.json({ revisions });
+    // List revisions with pagination.
+    const limitParam = url.searchParams.get("limit");
+    const offsetParam = url.searchParams.get("offset");
+
+    const limit = limitParam !== null
+      ? Math.max(1, Math.min(Number(limitParam) || REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT))
+      : REVISIONS_DEFAULT_LIMIT;
+    const offset = offsetParam !== null
+      ? Math.max(0, Number(offsetParam) || 0)
+      : 0;
+
+    const { revisions, total } = await listRevisionsPage(slug, offset, limit, tenant);
+    return NextResponse.json({ revisions, total });
   } catch (err) {
     const message = getErrorMessage(err);
     if (message.toLowerCase().startsWith("invalid slug")) {
