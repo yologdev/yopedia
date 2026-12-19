@@ -209,6 +209,107 @@ export async function listRevisions(slug: string, tenant?: string): Promise<Revi
     .sort((a, b) => b.timestamp - a.timestamp);
 }
 
+/** Result of a paginated revision listing. */
+export interface RevisionsPage {
+  /** The slice of revisions for this page (newest first). */
+  revisions: Revision[];
+  /** Total number of revisions across all pages. */
+  total: number;
+}
+
+/**
+ * List revisions with offset/limit pagination.
+ *
+ * Unlike {@link listRevisions}, this only performs expensive per-file I/O
+ * (stat + meta-read) for the requested slice — capping concurrent storage
+ * operations to `limit` instead of the full revision set.  The total count
+ * is derived from the cheap directory listing (filename parsing only).
+ */
+export async function listRevisionsPage(
+  slug: string,
+  offset: number,
+  limit: number,
+  tenant?: string,
+): Promise<RevisionsPage> {
+  validateSlug(slug);
+  const storage = getStorage();
+  const dirPath = tenant
+    ? tenantRevisionsRelPath(tenant, slug)
+    : revisionsRelPath(slug);
+
+  let entries: { name: string; isDirectory: boolean }[];
+  try {
+    entries = await storage.listFiles(dirPath);
+  } catch (err) {
+    if (!isEnoent(err)) {
+      logger.warn("revisions", `unexpected error reading revision dir for "${slug}":`, err);
+    }
+    return { revisions: [], total: 0 };
+  }
+
+  // Parse timestamps from filenames (cheap — no I/O) and sort newest first.
+  const timestamped = entries
+    .filter((e) => !e.isDirectory && e.name.endsWith(".md"))
+    .map((e) => {
+      const stem = e.name.slice(0, -3);
+      const ts = Number(stem);
+      return Number.isNaN(ts) || ts <= 0 ? null : { name: e.name, stem, timestamp: ts };
+    })
+    .filter((x): x is { name: string; stem: string; timestamp: number } => x !== null)
+    .sort((a, b) => b.timestamp - a.timestamp);
+
+  const total = timestamped.length;
+
+  // Slice to requested page — only these entries incur stat + meta reads.
+  const page = timestamped.slice(offset, offset + limit);
+
+  const built = await Promise.all(
+    page.map(async ({ name, stem, timestamp }): Promise<Revision | null> => {
+      try {
+        const stat = await storage.stat(
+          tenant
+            ? tenantRevisionsRelPath(tenant, slug, name)
+            : revisionsRelPath(slug, name),
+        );
+
+        let author: string | undefined;
+        let reason: string | undefined;
+        try {
+          const metaRaw = await storage.readFile(
+            tenant
+              ? tenantRevisionsRelPath(tenant, slug, `${stem}.meta.json`)
+              : revisionsRelPath(slug, `${stem}.meta.json`),
+          );
+          const meta = JSON.parse(metaRaw) as { author?: string; reason?: string };
+          if (typeof meta.author === "string") author = meta.author;
+          if (typeof meta.reason === "string") reason = meta.reason;
+        } catch {
+          // No sidecar → no attribution.
+        }
+
+        return {
+          timestamp,
+          date: new Date(timestamp).toISOString(),
+          slug,
+          sizeBytes: stat.size,
+          ...(author !== undefined && { author }),
+          ...(reason !== undefined && { reason }),
+        };
+      } catch (err) {
+        if (!isEnoent(err)) {
+          logger.warn("revisions", `unexpected error stating revision file "${name}":`, err);
+        }
+        return null;
+      }
+    }),
+  );
+
+  return {
+    revisions: built.filter((r): r is Revision => r !== null),
+    total,
+  };
+}
+
 /** A revision's attribution, without the `stat`/`sizeBytes` an activity feed never shows. */
 export interface RevisionAuthor {
   timestamp: number;

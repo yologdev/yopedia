@@ -225,6 +225,14 @@ export const STREAM_DONE_SENTINEL = "\n<!-- STREAM_COMPLETE -->\n";
  */
 export const STREAM_ERROR_SENTINEL = "\n<!-- STREAM_ERROR -->\n";
 
+// ---- Revision listing -----------------------------------------------------
+
+/** Default number of revisions returned by the paginated listing endpoint. */
+export const REVISIONS_DEFAULT_LIMIT = 50;
+
+/** Maximum allowed `limit` for revision listing requests. */
+export const REVISIONS_MAX_LIMIT = 200;
+
 // ---- Revision diff --------------------------------------------------------
 
 /**
