@@ -83,7 +83,7 @@ import { extractSummary, ingest, ingestUrl, ingestImage, ingestPdf, ingestXMenti
 import { query, saveAnswerToWiki, type QueryFormat } from "./lib/query";
 import { listQueries, type QueryHistoryEntry } from "./lib/query-history";
 import { isUrl } from "./lib/fetch";
-import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH } from "./lib/constants";
+import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH, REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT } from "./lib/constants";
 import { ClientInputError, getErrorMessage } from "./lib/errors";
 import { patchMetadata, type PatchMetadataResult } from "./lib/patch-metadata";
 import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages, extractPageMeta } from "./lib/agents";
@@ -96,7 +96,7 @@ import { lint, ALL_CHECK_TYPES } from "./lib/lint";
 import { fixLintIssue, type FixResult } from "./lib/lint-fix";
 import { listThreads, getThread, createThread, resolveThread, addComment } from "./lib/talk";
 import { queryByFrontmatter, validateQuery, type DataviewFilter, type DataviewQuery, type DataviewResult } from "./lib/dataview";
-import { listRevisions, readRevision, readRevisionMeta, diffRevisions, type Revision, type DiffResult } from "./lib/revisions";
+import { listRevisionsPage, readRevision, readRevisionMeta, diffRevisions, type Revision, type DiffResult } from "./lib/revisions";
 import { vaultIdFor, getVault, findVaultByName, createVault, renameVault, deleteVault, addToVault, removeFromVault, listVaults, vaultSlugs } from "./lib/vault";
 import type { Vault, VaultVisibility } from "./lib/vault";
 import { isVaultEligible } from "./lib/commons";
@@ -1637,7 +1637,9 @@ export async function handleDataviewQuery(args: {
 
 export async function handleListRevisions(args: {
   slug: string;
-}): Promise<{ slug: string; revisions: Revision[] }> {
+  offset?: number;
+  limit?: number;
+}): Promise<{ slug: string; revisions: Revision[]; total: number }> {
   if (!args.slug) {
     throw new Error("slug is required");
   }
@@ -1649,10 +1651,13 @@ export async function handleListRevisions(args: {
     throw new Error(`page not found: ${args.slug}`);
   }
 
+  const offset = Math.max(0, args.offset ?? 0);
+  const limit = Math.max(1, Math.min(args.limit ?? REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT));
+
   const owner = typeof page.frontmatter.owner === "string" ? page.frontmatter.owner : undefined;
   const tenant = tenantForOwner(owner);
-  const revisions = await listRevisions(args.slug, tenant);
-  return { slug: args.slug, revisions };
+  const { revisions, total } = await listRevisionsPage(args.slug, offset, limit, tenant);
+  return { slug: args.slug, revisions, total };
 }
 
 export async function handleReadRevision(args: {
@@ -3382,11 +3387,25 @@ export async function createMcpServer(): Promise<McpServer> {
   server.registerTool("list_revisions", {
     description:
       "List revision history for a yopedia wiki page. Returns metadata for each revision " +
-      "(timestamp, date, author, reason, sizeBytes) sorted newest first.",
+      "(timestamp, date, author, reason, sizeBytes) sorted newest first. " +
+      "Supports offset/limit pagination; response includes total count.",
     inputSchema: {
       slug: z
         .string()
         .describe("Slug of the wiki page to list revisions for"),
+      offset: z
+        .number()
+        .int()
+        .min(0)
+        .optional()
+        .describe("Number of revisions to skip (default 0)"),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(200)
+        .optional()
+        .describe("Maximum revisions to return (default 50, max 200)"),
     },
     annotations: {
       readOnlyHint: true,
