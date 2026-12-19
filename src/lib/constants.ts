@@ -245,6 +245,20 @@ export const REVISIONS_MAX_LIMIT = 200;
  */
 export const MAX_DIFF_LINES = 2000;
 
+// ---- Export ---------------------------------------------------------------
+
+/**
+ * Maximum number of wiki pages allowed in a single export request.
+ *
+ * The export route loads every page's content and binary assets into memory,
+ * then compresses synchronously with `zipSync()`. On Cloudflare Workers
+ * (128–256 MB memory, 30s CPU), an unbounded export can OOM or exceed the CPU
+ * limit. Scoped exports (`?scope=owner:…` or `?scope=vault:…`) are unlikely to
+ * hit this, but the global unscoped default needs a ceiling. 500 pages is well
+ * above any single-owner vault and leaves plenty of headroom for the zip.
+ */
+export const MAX_EXPORT_PAGES = 500;
+
 // ---- Embeddings -----------------------------------------------------------
 
 /**
