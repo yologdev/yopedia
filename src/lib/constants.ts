@@ -72,6 +72,19 @@ export const MAX_COMMENT_LENGTH = 50_000;
  */
 export const MAX_THREAD_TITLE_LENGTH = 500;
 
+// ---- Query input ----------------------------------------------------------
+
+/**
+ * Maximum length of a user question submitted to the query endpoints (10 000
+ * chars).
+ *
+ * Generous for any real question while preventing a single oversized payload
+ * from burning excessive LLM input tokens. Same cost-control class as
+ * {@link MAX_CONTENT_LENGTH} (ingest) and {@link MAX_COMMENT_LENGTH}
+ * (discussions).
+ */
+export const MAX_QUESTION_LENGTH = 10_000;
+
 // ---- Batch ingest ---------------------------------------------------------
 
 /** Maximum number of URLs accepted in a single batch-ingest request. */
