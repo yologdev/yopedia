@@ -80,6 +80,7 @@ import { SKILLS_EXTENSION_ID, listSkillEntries, getSkillByUri, readSkillResource
 import { getAgent, agentIdFor, assertCanMutateAgent } from "@/lib/agents";
 import { logger } from "@/lib/logger";
 import { safeErrorMessage, ClientInputError } from "@/lib/errors";
+import { MAX_QUESTION_LENGTH } from "@/lib/constants";
 import type { Principal } from "@/lib/auth";
 
 /** The resolved vault that an authenticated caller's ingests are filed into. */
@@ -231,7 +232,7 @@ export const MCP_TOOLS: ToolDef[] = [
       "Ask a question; returns an LLM-synthesized, cited answer from the wiki.",
     inputSchema: schema(
       {
-        question: str("The question to answer"),
+        question: { ...str("The question to answer"), maxLength: MAX_QUESTION_LENGTH },
         format: str("prose | table | slides | html (default prose)"),
         scope: str("Optional scope, e.g. 'agent:yoyo' or 'vault:<id>'"),
       },

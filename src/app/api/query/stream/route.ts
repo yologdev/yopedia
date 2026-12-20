@@ -4,6 +4,7 @@ import {
   QUERY_MAX_OUTPUT_TOKENS,
   STREAM_DONE_SENTINEL,
   STREAM_ERROR_SENTINEL,
+  MAX_QUESTION_LENGTH,
 } from "@/lib/constants";
 import { listReadableWikiPages, isAgentScopedType, isArtifactType } from "@/lib/wiki";
 import { getPrincipal } from "@/lib/auth";
@@ -38,6 +39,15 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: "question is required and must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+
+    if (question.length > MAX_QUESTION_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Question too long: ${question.length.toLocaleString()} chars exceeds the ${MAX_QUESTION_LENGTH.toLocaleString()} char limit.`,
+        },
         { status: 400 },
       );
     }

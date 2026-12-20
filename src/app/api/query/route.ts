@@ -4,6 +4,7 @@ import { getPrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { MAX_QUESTION_LENGTH } from "@/lib/constants";
 
 function parseFormat(value: unknown): QueryFormat {
   if (value === "table") return "table";
@@ -33,6 +34,15 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: "question is required and must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+
+    if (question.length > MAX_QUESTION_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Question too long: ${question.length.toLocaleString()} chars exceeds the ${MAX_QUESTION_LENGTH.toLocaleString()} char limit.`,
+        },
         { status: 400 },
       );
     }

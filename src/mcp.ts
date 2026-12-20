@@ -83,7 +83,7 @@ import { extractSummary, ingest, ingestUrl, ingestImage, ingestPdf, ingestXMenti
 import { query, saveAnswerToWiki, type QueryFormat } from "./lib/query";
 import { listQueries, type QueryHistoryEntry } from "./lib/query-history";
 import { isUrl } from "./lib/fetch";
-import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH, REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT } from "./lib/constants";
+import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH, MAX_QUESTION_LENGTH, REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT } from "./lib/constants";
 import { ClientInputError, getErrorMessage } from "./lib/errors";
 import { patchMetadata, type PatchMetadataResult } from "./lib/patch-metadata";
 import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages, extractPageMeta } from "./lib/agents";
@@ -795,6 +795,11 @@ export async function handleQueryWiki(args: {
   format?: "prose" | "table" | "slides" | "html" | undefined;
   scope?: string | undefined;
 }): Promise<QueryResult> {
+  if (args.question.length > MAX_QUESTION_LENGTH) {
+    throw new ClientInputError(
+      `Question too long: ${args.question.length.toLocaleString()} chars exceeds the ${MAX_QUESTION_LENGTH.toLocaleString()} char limit.`,
+    );
+  }
   const format: QueryFormat = args.format ?? "prose";
   return query(args.question, format, args.scope);
 }
