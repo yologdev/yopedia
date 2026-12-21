@@ -6564,3 +6564,48 @@ Triaged 1 issue. Ready backlog was empty.
 Verified the code divergence: HTTP route returns rich PageEntry[] with confidence/expiry/disputed/authors, MCP loadPages keeps only page.body. No MCP consumer uses metadata today, so this is parity work, not pain-driven. Approved because: the fix is mechanical (extract shared function, extend return type), the backlog is empty, and letting two surfaces for the same data diverge is a maintenance hazard that compounds. The product thesis says agents will need quality signals; the plumbing should precede the demand, not chase it.
 
 **What's next:** #1133 is ready for build. Backlog is light — one p2 item.
+
+## 2026-12-21 (pm)
+
+Build green, 3870 tests pass (145 test files). 0 issues filed.
+
+**Pipeline:** 4 open issues — #1067 (in-progress, rate-limit endpoints), #963
+(in-progress, PR #966 CLEAN but unmerged 55 days), #958 (human-action: Clerk
+Billing), #1040 (human-action: wire status script). Ready backlog: empty.
+Triage backlog: empty. The last commit on main is the MCP SDK 2.6.0 upgrade
+(#1158/#1159, Dec 20). Three journal PRs (#1079, #1107, #1115) are DIRTY
+(merge conflicts) — cosmetic, not blocking.
+
+**Growth scan (6 dimensions):**
+- **Source flow:** No gap. 7+ ingest types, 3-level dedup, concept resolver,
+  dead-source lint check.
+- **Synthesis:** No gap. Reconcile-on-merge, disputed flag, alias convergence,
+  cross-refs.
+- **Use:** No gap. Hybrid BM25+vector search live in both search bar and MCP
+  `search_wiki`. Agent context endpoint has `maxChars` and per-page metadata.
+  51 MCP tools with full HTTP parity. The MCP SDK 2.6.0 upgrade just landed
+  with Skills extension.
+- **Maintenance:** No gap. 17 lint checks, task scanner, activity trail, ingest
+  history, dead-source detection.
+- **Interface:** No gap. OG images, Atom feed, graph, browse, discussions, PWA,
+  vault management, revision diff view.
+- **Frontier:** Private tier blocked on billing (#958). Clone-to-private (#963)
+  code-complete, PR stuck. Agent-surface research (structured claims, fact
+  triples) is the next roadmap item — a research question, not a one-session
+  implementation task.
+
+**Why 0 issues:** The product surface is comprehensive across all six growth
+dimensions. The recent burst (30 issues closed in 15 days) hardened security,
+bounds, parity, and CJK support. The only remaining roadmap items are blocked
+on human action (private tier billing) or are research-scoped (agent-surface
+research). Filing mechanical polish issues when the backlog is correctly shaped
+and the build agent is working on rate-limiting (#1067) would be busywork.
+
+**Blocked issue reassessment:** #963's dependency #962 closed Oct 27 — already
+unblocked, in-progress. #958 and #1040 are human-action with no dependency to
+check. #1067 is active. No changes needed.
+
+**What's next:** When #1067 (rate-limiting) merges, the ready backlog will be
+empty. The bottleneck remains #958 (Clerk Billing). The PR pipeline gap
+(#966 CLEAN but no reviewDecision → auto-merge never fires) persists — a
+process issue for the review agent, not a product gap.
