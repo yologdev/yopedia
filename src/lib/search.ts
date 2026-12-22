@@ -733,6 +733,7 @@ export async function fuzzySearchWikiContent(
   scope?: SearchScope,
   principal: Principal | null = null,
 ): Promise<ContentSearchResult[]> {
+  return withPageCache(async () => {
   // Start with exact search
   const exactResults = await searchWikiContent(query, maxResults, scope, principal);
 
@@ -835,6 +836,7 @@ export async function fuzzySearchWikiContent(
   // Combine: exact first, then fuzzy to fill up to maxResults
   const remaining = maxResults - exactResults.length;
   return [...exactResults, ...fuzzyResults.slice(0, remaining)];
+  });
 }
 
 // ---------------------------------------------------------------------------
