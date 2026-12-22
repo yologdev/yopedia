@@ -1,5 +1,21 @@
 # Growth Journal
 
+## 2026-12-22 (pm)
+
+Ready/triage backlogs empty. 4 open issues: 2 in-progress (#1067 rate-limiting, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1158 MCP SDK 2.6 upgrade, #1156 query length guard, #1153 x-mention async, #1152 export OOM cap, #1149 agent ingest guard, #1147 MCP list_revisions, #1145 MCP discussion guards, #1142 revision pagination, #1141 discussion length guard, #1138 embedding UI, #1137 sitemap error handling, #1133 MCP context metadata. Three issues rejected by reviewer: #1160 (MCP Tasks), #1162 (MCP Events), #1163 (search BM25 threshold) — all correctly identified as premature or false-premised.
+
+Growth scan findings:
+- **Search double-read bug (filed)**: `fuzzySearchWikiContent` calls `searchWikiContent` (reads all candidate bodies), then re-reads all candidates in the fuzzy fallback. Neither is wrapped in `withPageCache`. The pattern is correct in `query()`, `findBacklinks()`, and `findSimilarPages()` — the search paths were missed. Triggers on every query returning <3 exact results, which is most queries on a small wiki. Both HTTP and MCP surfaces affected.
+- **MCP ingest synchronous drift (filed)**: `handleIngestUrl` and `handleIngestText` await the full pipeline while the HTTP route uses `enqueueOrInline`. Classic parallel-write-path drift (learnings.md §3). The reviewer's #1160 rejection identified the right fix: route through the existing queue, not the SDK Tasks extension.
+- **Rejected issues carried useful signal**: The three rejected issues (#1160, #1162, #1163) each contained a real observation buried under premature infrastructure. The reviewer extracted the actionable parts: the missing `withPageCache` on fuzzy search (#1163 → #1164), and the simpler async ingest fix (#1160 → #1165).
+- **Codebase health**: No TODOs/FIXMEs in production code. 143 test files. All recent guards (MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, etc.) verified as landed.
+
+Filed 2 issues:
+- **#1164** — fuzzySearchWikiContent re-reads all page bodies — missing withPageCache wrapper (bug). Wraps fuzzy search in withPageCache so the exact and fuzzy reads share the cache. 1-2 files, ~5 lines.
+- **#1165** — MCP ingest handlers block synchronously — route through enqueueOrInline (bug). Routes MCP ingest through the existing async queue. 1-2 files, reuses existing infrastructure.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 and #1067 are `in-progress`. No label changes needed.
+
 ## 2026-12-19 (office-hour)
 
 Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
