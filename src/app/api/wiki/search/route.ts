@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { fuzzySearchWikiContent, resolveScope } from "@/lib/search";
 import { getPrincipal } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { safeErrorMessage } from "@/lib/errors";
 
 const DEFAULT_LIMIT = 10;
@@ -19,6 +20,17 @@ const MAX_LIMIT = 50;
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
+
+    // Cost guard — search performs O(N) full-page scans. Key by IP since
+    // the endpoint is publicly accessible (no auth required).
+    const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "unknown";
+    const rl = await enforceRateLimit("search", `ip:${ip}`);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before searching again." },
+        { status: 429, headers: { "Retry-After": "60" } },
+      );
+    }
     const q = url.searchParams.get("q")?.trim();
 
     if (!q || q.length === 0) {

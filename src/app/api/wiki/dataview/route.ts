@@ -5,6 +5,7 @@ import {
   type DataviewQuery,
 } from "@/lib/dataview";
 import { getPrincipal } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 
 /**
@@ -17,6 +18,17 @@ import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
  */
 export async function POST(req: Request) {
   try {
+    // Cost guard — dataview reads every page's frontmatter. Key by IP since
+    // the endpoint is publicly accessible (no auth required).
+    const ip = req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for") ?? "unknown";
+    const rl = await enforceRateLimit("search", `ip:${ip}`);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before querying again." },
+        { status: 429, headers: { "Retry-After": "60" } },
+      );
+    }
+
     let body: unknown;
     try {
       body = await req.json();
