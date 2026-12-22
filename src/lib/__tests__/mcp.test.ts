@@ -1886,6 +1886,9 @@ describe("ingest_text", () => {
         tags: ["science", "computing"],
       });
 
+      // Inline mode (no queue in tests) — result has the full shape
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return; // narrowing guard
       expect(result.slug).toBeTruthy();
       expect(result.title).toBeTruthy();
       expect(result.summary).toBeTruthy();
@@ -1912,6 +1915,8 @@ describe("ingest_text", () => {
         content: "Machine learning is a subset of artificial intelligence that enables systems to learn from data.",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       expect(result.title).toBeTruthy();
       expect(result.sourceUrl).toBe("");
@@ -1934,6 +1939,8 @@ describe("ingest_text", () => {
         owner: "agent-contributor",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       const page = await handleReadPage({ slug: result.slug });
       expect(page.frontmatter.authors).toContain("agent-contributor");
@@ -1956,6 +1963,8 @@ describe("ingest_text", () => {
         title: "Fallback Author Test",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       const page = await handleReadPage({ slug: result.slug });
       expect(page.frontmatter.authors).toContain("system");
@@ -1978,6 +1987,8 @@ describe("ingest_text", () => {
         sourceUrl: "https://example.com/original-doc",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       expect(result.sourceUrl).toBe("https://example.com/original-doc");
 
@@ -2006,6 +2017,8 @@ describe("ingest_text", () => {
         sourceUrl: "https://example.com/default-type",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
 
       // The page should still work — the default sourceType is "text"
@@ -2032,9 +2045,62 @@ describe("ingest_text", () => {
         title: "No SourceUrl Test",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       expect(result.sourceUrl).toBe("");
       expect(result.title).toBeTruthy();
+    } finally {
+      if (savedKey !== undefined) {
+        process.env.ANTHROPIC_API_KEY = savedKey;
+      }
+      _resetConfigCache();
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ingest_url / ingest_text — enqueueOrInline integration (inline path)
+// ---------------------------------------------------------------------------
+
+describe("ingest dispatch (inline path)", () => {
+  it("handleIngestUrl returns inline shape with slug when no queue is available", async () => {
+    const savedKey = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    _resetConfigCache();
+    try {
+      const result = await handleIngestUrl({ url: "https://example.com/dispatch-test" });
+
+      // No queue in test env — inline path returns the full response shape
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
+      expect(result.slug).toBeTruthy();
+      expect(result.title).toBeTruthy();
+      expect(result.sourceUrl).toBe("https://example.com/dispatch-test");
+    } finally {
+      if (savedKey !== undefined) {
+        process.env.ANTHROPIC_API_KEY = savedKey;
+      }
+      _resetConfigCache();
+    }
+  });
+
+  it("handleIngestText returns inline shape with slug when no queue is available", async () => {
+    const savedKey = process.env.ANTHROPIC_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+    _resetConfigCache();
+    try {
+      const result = await handleIngestText({
+        content: "Dispatch inline test content for MCP ingest handlers.",
+        title: "Dispatch Inline Test",
+      });
+
+      // No queue in test env — inline path returns the full response shape
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
+      expect(result.slug).toBeTruthy();
+      expect(result.title).toBeTruthy();
+      expect(result.sourceUrl).toBe("");
     } finally {
       if (savedKey !== undefined) {
         process.env.ANTHROPIC_API_KEY = savedKey;
