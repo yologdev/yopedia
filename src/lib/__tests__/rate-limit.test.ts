@@ -82,6 +82,12 @@ describe("RATE_LIMITS surface entries", () => {
     expect(RATE_LIMITS.reconcile.limit).toBe(10);
     expect(RATE_LIMITS.reconcile.windowSec).toBe(60);
   });
+
+  it("has a search entry matching the wiki-write tier", () => {
+    expect(RATE_LIMITS.search).toBeDefined();
+    expect(RATE_LIMITS.search.limit).toBe(30);
+    expect(RATE_LIMITS.search.windowSec).toBe(60);
+  });
 });
 
 describe("checkRateLimit with query surface limits", () => {
@@ -152,6 +158,32 @@ describe("checkRateLimit with reconcile surface limits", () => {
   });
 });
 
+describe("checkRateLimit with search surface limits", () => {
+  it("blocks after 30 requests in the search window", async () => {
+    const store = new FakeStore();
+    const now = 7_000_000;
+    for (let i = 0; i < RATE_LIMITS.search.limit; i++) {
+      const r = await checkRateLimit(store, "search:ip:1.2.3.4", RATE_LIMITS.search, now);
+      expect(r.allowed).toBe(true);
+    }
+    const blocked = await checkRateLimit(store, "search:ip:1.2.3.4", RATE_LIMITS.search, now);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.remaining).toBe(0);
+  });
+
+  it("keys search limits independently per IP", async () => {
+    const store = new FakeStore();
+    const now = 7_500_000;
+    // Exhaust IP 1.2.3.4's search budget.
+    for (let i = 0; i < RATE_LIMITS.search.limit; i++) {
+      await checkRateLimit(store, "search:ip:1.2.3.4", RATE_LIMITS.search, now);
+    }
+    expect((await checkRateLimit(store, "search:ip:1.2.3.4", RATE_LIMITS.search, now)).allowed).toBe(false);
+    // A different IP still has its full budget.
+    expect((await checkRateLimit(store, "search:ip:5.6.7.8", RATE_LIMITS.search, now)).allowed).toBe(true);
+  });
+});
+
 describe("enforceRateLimit (fail-open)", () => {
   it("allows when there's no KV store (local/test/outage)", async () => {
     // No OpenNext Cloudflare context here → getStore() is null → fail-open.
@@ -179,6 +211,12 @@ describe("enforceRateLimit (fail-open)", () => {
 
   it("fails open for the reconcile surface without KV", async () => {
     const r = await enforceRateLimit("reconcile", "anykey");
+    expect(r.allowed).toBe(true);
+    expect(r.remaining).toBe(-1);
+  });
+
+  it("fails open for the search surface without KV", async () => {
+    const r = await enforceRateLimit("search", "anykey");
     expect(r.allowed).toBe(true);
     expect(r.remaining).toBe(-1);
   });
