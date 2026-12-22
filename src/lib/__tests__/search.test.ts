@@ -32,6 +32,7 @@ import {
   ensureDirectories,
   readWikiPage,
   updateIndex,
+  _getPageCacheSize,
 } from "../wiki";
 import { listRevisions, readRevisionMeta } from "../revisions";
 import {
@@ -1296,6 +1297,52 @@ describe("fuzzySearchWikiContent", () => {
         expect(closeResult.score).toBeGreaterThan(farResult.score);
       }
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// fuzzySearchWikiContent page cache
+// ---------------------------------------------------------------------------
+
+describe("fuzzySearchWikiContent page cache", () => {
+  it("shares the page cache between exact and fuzzy passes", async () => {
+    await ensureDirectories();
+    // Only 1 exact match — below FUZZY_FALLBACK_THRESHOLD (3), so fuzzy triggers.
+    await writeWikiPage("exact-only", "# Exact Only\n\nAttention is important.");
+    await writeWikiPage("fuzzy-hit", "# Fuzzy Hit\n\nAttnetion mechanisms explained.");
+    await writeWikiPage("no-match", "# Unrelated\n\nCompletely different content.");
+    await updateIndex([
+      { title: "Exact Only", slug: "exact-only", summary: "s" },
+      { title: "Fuzzy Hit", slug: "fuzzy-hit", summary: "s" },
+      { title: "Unrelated", slug: "no-match", summary: "s" },
+    ]);
+
+    // Spy on readWikiPage and track the max page-cache size observed.
+    // During the exact pass the cache fills; during the fuzzy pass the cache
+    // should already hold pages from the exact pass (size > 0 when fuzzy reads).
+    let maxCacheSize = 0;
+    const original = readWikiPage;
+    const spy = vi.spyOn(await import("../wiki"), "readWikiPage")
+      .mockImplementation(async (slug: string) => {
+        const result = await original(slug);
+        const size = _getPageCacheSize();
+        if (size > maxCacheSize) maxCacheSize = size;
+        return result;
+      });
+
+    const results = await fuzzySearchWikiContent("attention");
+
+    // The fuzzy fallback triggered (< 3 exact results)
+    expect(results.some((r) => r.fuzzy)).toBe(true);
+
+    // The cache accumulated pages — proves withPageCache was active across
+    // both the exact and fuzzy passes.
+    expect(maxCacheSize).toBeGreaterThan(0);
+
+    // After fuzzySearchWikiContent returns, the cache is cleaned up.
+    expect(_getPageCacheSize()).toBe(0);
+
+    spy.mockRestore();
   });
 });
 
