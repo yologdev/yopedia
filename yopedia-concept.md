@@ -160,9 +160,10 @@ Two separate ideas: **`owner`** (who's accountable) and **actor `authors`/`contr
 | User ingests manually | `alice` | `alice` | `alice` |
 | yoyo ingests for a user (mediated) | `alice` | `yoyo` | `alice` |
 
-Note: today `owner` gates **reads** (private pages), not edits — any signed-in user can
-edit any public page (collective editing, attributed + versioned). Owner-only **writes**
-for private/vault pages are part of the realm-aware write model (**future**).
+The realm-aware write model is **live** (`canWritePage()` in `src/lib/authz.ts`):
+commons pages block human prose-edits and deletions (humans steer via metadata
+patches and talk threads), and private/vault pages are owner-only (the owner and
+their agents may write; everyone else is denied).
 
 ---
 
