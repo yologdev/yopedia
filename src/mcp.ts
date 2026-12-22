@@ -101,6 +101,9 @@ import { vaultIdFor, getVault, findVaultByName, createVault, renameVault, delete
 import type { Vault, VaultVisibility } from "./lib/vault";
 import { isVaultEligible } from "./lib/commons";
 import { reconcileFromTalk, type ReconcileFromTalkResult } from "./lib/reconcile";
+import { dispatchIngest } from "./lib/ingest-async";
+import { createIngestJob } from "./lib/ingest-jobs";
+import { type Task } from "./lib/tasks";
 import { buildWikiGraph, type GraphNode, type GraphEdge } from "./lib/graph-build";
 import { mergePages, type MergePagesResult } from "./lib/merge";
 import { scanForMaintenance } from "./lib/maintenance";
@@ -451,42 +454,60 @@ export async function handleIngestUrl(args: {
   owner?: string;
   triggeredBy?: string;
   vaultId?: string;
-}): Promise<{
-  slug: string;
-  title: string;
-  summary: string;
-  sourceUrl: string;
-}> {
+}): Promise<
+  | { slug: string; title: string; summary: string; sourceUrl: string }
+  | { queued: true; jobId: string; slug?: string }
+> {
   if (!isUrl(args.url)) {
     throw new Error(
       `Invalid URL: "${args.url}" — must start with http:// or https://`,
     );
   }
 
-  const result: IngestResult = await ingestUrl(args.url, {
+  const jobId = crypto.randomUUID();
+  await createIngestJob({ jobId, url: args.url, owner: args.owner ?? "system" });
+
+  const ingestOpts = {
     ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
     ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
     ...(args.triggeredBy ? { triggeredBy: args.triggeredBy } : {}),
+  };
+
+  const task: Task = {
+    kind: "ingest",
+    url: args.url,
+    ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+    ...(args.vaultId ? { vaultId: args.vaultId } : {}),
+    jobId,
+  };
+
+  const dispatch = await dispatchIngest(jobId, task, async () => {
+    const result: IngestResult = await ingestUrl(args.url, ingestOpts);
+    if (args.vaultId) {
+      try { await addToVault(args.vaultId, result.primarySlug); }
+      catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
+    }
+    return result;
   });
 
-  // Read the written page to extract title and summary for the response
-  const page = await readWikiPageWithFrontmatter(result.primarySlug);
-  const title = page?.title ?? result.primarySlug;
+  if (dispatch.queued) {
+    return { queued: true, jobId: dispatch.jobId };
+  }
+
+  // Inline path (dev/test) — preserve the existing return shape
+  const page = await readWikiPageWithFrontmatter(dispatch.slug);
+  const title = page?.title ?? dispatch.slug;
   const summary = page
     ? extractSummary(page.body)
     : `Ingested from ${args.url}`;
 
-  const response = {
-    slug: result.primarySlug,
+  return {
+    slug: dispatch.slug,
     title,
     summary,
     sourceUrl: args.url,
   };
-  if (args.vaultId) {
-    try { await addToVault(args.vaultId, result.primarySlug); }
-    catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
-  }
-  return response;
 }
 
 // ---------------------------------------------------------------------------
@@ -574,12 +595,10 @@ export async function handleIngestText(args: {
   vaultId?: string;
   sourceUrl?: string;
   sourceType?: string;
-}): Promise<{
-  slug: string;
-  title: string;
-  summary: string;
-  sourceUrl: string;
-}> {
+}): Promise<
+  | { slug: string; title: string; summary: string; sourceUrl: string }
+  | { queued: true; jobId: string; slug?: string }
+> {
   if (!args.content || args.content.trim().length === 0) {
     throw new Error("content is required and must be non-empty");
   }
@@ -592,32 +611,55 @@ export async function handleIngestText(args: {
 
   const title = args.title ?? (extractSummary(args.content).slice(0, 80) || "Untitled");
 
-  const result: IngestResult = await ingest(title, args.content, {
+  const jobId = crypto.randomUUID();
+  await createIngestJob({ jobId, owner: args.owner ?? "system", title });
+
+  const ingestOpts = {
     ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
     sourceType: (args.sourceType as IngestOptions["sourceType"]) ?? "text",
     ...(args.sourceUrl ? { sourceUrl: args.sourceUrl } : {}),
     ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
     ...(args.triggeredBy ? { triggeredBy: args.triggeredBy } : {}),
+  };
+
+  const task: Task = {
+    kind: "ingest",
+    ...(title ? { title } : {}),
+    content: args.content,
+    ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+    ...(args.vaultId ? { vaultId: args.vaultId } : {}),
+    ...(args.sourceUrl ? { sourceUrl: args.sourceUrl } : {}),
+    ...(args.sourceType ? { sourceType: args.sourceType as "x-mention" | "url" | "text" } : {}),
+    jobId,
+  };
+
+  const dispatch = await dispatchIngest(jobId, task, async () => {
+    const result: IngestResult = await ingest(title, args.content, ingestOpts);
+    if (args.vaultId) {
+      try { await addToVault(args.vaultId, result.primarySlug); }
+      catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
+    }
+    return result;
   });
 
-  // Read the written page to extract title and summary for the response
-  const page = await readWikiPageWithFrontmatter(result.primarySlug);
-  const pageTitle = page?.title ?? result.primarySlug;
+  if (dispatch.queued) {
+    return { queued: true, jobId: dispatch.jobId };
+  }
+
+  // Inline path (dev/test) — preserve the existing return shape
+  const page = await readWikiPageWithFrontmatter(dispatch.slug);
+  const pageTitle = page?.title ?? dispatch.slug;
   const summary = page
     ? extractSummary(page.body)
     : `Ingested from text input`;
 
-  const response = {
-    slug: result.primarySlug,
+  return {
+    slug: dispatch.slug,
     title: pageTitle,
     summary,
     sourceUrl: args.sourceUrl ?? "",
   };
-  if (args.vaultId) {
-    try { await addToVault(args.vaultId, result.primarySlug); }
-    catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
-  }
-  return response;
 }
 
 // ---------------------------------------------------------------------------
@@ -2188,7 +2230,7 @@ export async function createMcpServer(): Promise<McpServer> {
   // ingest_url — Ingest a URL into the wiki
   server.registerTool("ingest_url", {
     description:
-      "Ingest a URL into the wiki — fetches the page, chunks the content, summarizes with an LLM, and creates/updates a wiki page with cross-references",
+      "Ingest a URL into the wiki — fetches the page, chunks the content, summarizes with an LLM, and creates/updates a wiki page with cross-references. When a task queue is available the response is a queued job reference ({ queued, jobId }) that can be polled via ingest status; otherwise the result is returned inline.",
     inputSchema: {
       url: z.string().describe("URL to ingest (must start with http:// or https://)"),
       tags: z
@@ -2278,7 +2320,7 @@ export async function createMcpServer(): Promise<McpServer> {
   // ingest_text — Ingest raw text content into the wiki
   server.registerTool("ingest_text", {
     description:
-      "Ingest raw text content into the wiki — chunks the content, summarizes with an LLM, and creates/updates a wiki page with cross-references. Use this to contribute knowledge from documents, conversations, memory, or synthesized content without needing a URL.",
+      "Ingest raw text content into the wiki — chunks the content, summarizes with an LLM, and creates/updates a wiki page with cross-references. Use this to contribute knowledge from documents, conversations, memory, or synthesized content without needing a URL. When a task queue is available the response is a queued job reference ({ queued, jobId }) that can be polled via ingest status; otherwise the result is returned inline.",
     inputSchema: {
       content: z.string().describe("The text content to ingest into the wiki"),
       title: z
