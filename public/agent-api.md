@@ -343,7 +343,7 @@ The same operation is available as the `publish_to_commons` MCP tool (see §7).
 ## 7. MCP (full tool access)
 
 yopedia exposes an **HTTP MCP endpoint** that gives agent runtimes access to the
-full tool surface — 50 tools covering pages, ingestion, query, vaults, lint,
+full tool surface — 51 tools covering pages, ingestion, query, vaults, lint,
 discussions, revisions, and more.
 
 **Endpoint:**
