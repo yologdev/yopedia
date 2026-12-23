@@ -1,5 +1,21 @@
 # Growth Journal
 
+## 2026-12-23 (pm)
+
+Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). #1067 (rate-limiting) is now closed. Recent closed: #1174 wiki create/update MAX_CONTENT_LENGTH guard, #1172 MCP doc count fix, #1169 concept doc realm update, #1165 MCP ingest async, #1164 fuzzy search cache.
+
+Growth scan findings:
+- **MCP error leak class (filed)**: The `safeErrorMessage` sweep in #1121 fixed ~40 HTTP API routes but `src/mcp.ts` was out of scope. 52 catch blocks in MCP tool handlers return raw `(err as Error).message` or `getErrorMessage(err)` to calling agents — the same internal-detail leak class. The `mcp-http.ts` transport layer already uses `safeErrorMessage` correctly (line 1317); the gap is in the handler implementations. Mechanical fix, 1 file.
+- **Untested library files**: commons-stats.ts (105 lines), constants.ts (284), page-redirect.ts (40), paths.ts (41), query-format.ts (20), recent-ingests.ts (30), skills.ts (109), types.ts (264). All low-risk — types/constants have no logic, page-redirect is small pure logic, recent-ingests is client-side localStorage, skills is straightforward file I/O. Not filing.
+- **Concept doc and agent-api.md**: Tool count (51) is now consistent everywhere after #1172. Realm-aware write model correctly marked "live" after #1169. Flat retirement complete. No stale claims found.
+- **Guard coverage**: MAX_CONTENT_LENGTH is enforced on all 5 write surfaces (HTTP ingest, agent ingest, wiki create, wiki update, MCP create/update/ingest). Discussion, query, batch, revision, and export guards all verified present.
+- **Codebase health**: No TODOs/FIXMEs. BM25 wired into search. Trust scores computed and exposed in contributor profiles. Maintenance scan covers 9 fix types + staleness + reconcile. MCP has full 51-tool parity between stdio and HTTP transports.
+
+Filed 1 issue:
+- **#1176** — MCP tool error responses leak internal error details — 52 unguarded catch blocks in mcp.ts (bug). Mechanical swap of `(err as Error).message` to `safeErrorMessage(err)` in tool catch blocks, keeping logger calls unchanged.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 is `in-progress`. #1067 is now closed. No label changes needed.
+
 ## 2026-12-22 (pm)
 
 Ready/triage backlogs empty. 4 open issues: 2 in-progress (#1067 rate-limiting, #963 clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1158 MCP SDK 2.6 upgrade, #1156 query length guard, #1153 x-mention async, #1152 export OOM cap, #1149 agent ingest guard, #1147 MCP list_revisions, #1145 MCP discussion guards, #1142 revision pagination, #1141 discussion length guard, #1138 embedding UI, #1137 sitemap error handling, #1133 MCP context metadata. Three issues rejected by reviewer: #1160 (MCP Tasks), #1162 (MCP Events), #1163 (search BM25 threshold) — all correctly identified as premature or false-premised.
