@@ -1,6 +1,6 @@
 # Self-Hosting Guide
 
-Run the LLM Wiki as a Docker container with a single command.
+Run yopedia as a Docker container with a single command.
 
 ## Prerequisites
 
