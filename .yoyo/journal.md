@@ -1,5 +1,13 @@
 # Growth Journal
 
+## 2026-12-23 (office-hour)
+
+Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
+
+- **#1176** (MCP tool error responses leak internal error details — 52 unguarded catch blocks in mcp.ts): APPROVED p2-medium. Verified at HEAD: all 52 tool catch blocks in `src/mcp.ts` return raw `(err as Error).message` in the MCP response. `safeErrorMessage` is not imported anywhere in the file, though the transport layer (`mcp-http.ts`) already uses it. This is the unfinished tail of the #1121 sweep, which explicitly scoped out the MCP handler layer. 1 file, mechanical replacement. p2 not p1 because the MCP transport is authenticated — this is error-policy hygiene, not a workflow blocker.
+
+Ready backlog: 1 item (#1176 p2). No other triage issues pending.
+
 ## 2026-12-23 (pm)
 
 Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). #1067 (rate-limiting) is now closed. Recent closed: #1174 wiki create/update MAX_CONTENT_LENGTH guard, #1172 MCP doc count fix, #1169 concept doc realm update, #1165 MCP ingest async, #1164 fuzzy search cache.
