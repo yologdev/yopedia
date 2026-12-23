@@ -11,6 +11,7 @@ import { extractSummary } from "@/lib/ingest";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadFrontmatter, canWriteFrontmatter } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { MAX_CONTENT_LENGTH } from "@/lib/constants";
 import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { patchMetadata } from "@/lib/patch-metadata";
 
@@ -115,6 +116,16 @@ export async function PUT(
     if (typeof newBody !== "string" || newBody.trim().length === 0) {
       return NextResponse.json(
         { error: "content must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+
+    // Content-length guard — reject before any processing or storage I/O.
+    if (newBody.length > MAX_CONTENT_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Content too large: ${newBody.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the page.`,
+        },
         { status: 400 },
       );
     }

@@ -577,6 +577,16 @@ describe("MCP write tools", () => {
       ).rejects.toThrow();
     });
 
+    it("rejects content exceeding MAX_CONTENT_LENGTH", async () => {
+      const oversized = "x".repeat(100_001);
+      await expect(
+        handleCreatePage({
+          slug: "too-big",
+          content: oversized,
+        }),
+      ).rejects.toThrow(/too large/i);
+    });
+
     it("accepts tags and includes them in frontmatter", async () => {
       await handleCreatePage({
         slug: "tagged-page",
@@ -680,6 +690,21 @@ describe("MCP write tools", () => {
           content: "# Ghost\n\nBody.",
         }),
       ).rejects.toThrow("Page not found: nonexistent-page");
+    });
+
+    it("rejects content exceeding MAX_CONTENT_LENGTH", async () => {
+      await handleCreatePage({
+        slug: "update-big",
+        content: "# Small\n\nBody.",
+      });
+
+      const oversized = "x".repeat(100_001);
+      await expect(
+        handleUpdatePage({
+          slug: "update-big",
+          content: oversized,
+        }),
+      ).rejects.toThrow(/too large/i);
     });
 
     it("preserves frontmatter", async () => {

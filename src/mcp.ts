@@ -243,6 +243,13 @@ export async function handleCreatePage(args: {
 }): Promise<{ slug: string; title: string; created: true }> {
   validateSlug(args.slug);
 
+  // Content-length guard — reject before any processing or storage I/O.
+  if (args.content.length > MAX_CONTENT_LENGTH) {
+    throw new Error(
+      `Content too large: ${args.content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the page.`,
+    );
+  }
+
   // Check for conflicts
   const existing = await readWikiPage(args.slug);
   if (existing) {
@@ -302,6 +309,13 @@ export async function handleUpdatePage(args: {
   owner?: string;
   principal?: Principal | null;
 }): Promise<{ slug: string; title: string; updated: true }> {
+  // Content-length guard — reject before any processing or storage I/O.
+  if (args.content.length > MAX_CONTENT_LENGTH) {
+    throw new Error(
+      `Content too large: ${args.content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the page.`,
+    );
+  }
+
   const existingPage = await readWikiPageWithFrontmatter(args.slug);
   if (!existingPage) {
     throw new Error(`Page not found: ${args.slug}`);
