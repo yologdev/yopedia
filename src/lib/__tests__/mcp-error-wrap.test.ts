@@ -54,7 +54,7 @@ describe("MCP error wrapping", () => {
     });
     expect(result.isError).toBe(true);
     const text = (result.content as { type: string; text: string }[])[0].text;
-    expect(text).toBe("search index corrupted");
+    expect(text).toBe("An unexpected error occurred");
   });
 
   it("list_pages returns isError when handler throws", async () => {
@@ -64,6 +64,6 @@ describe("MCP error wrapping", () => {
     });
     expect(result.isError).toBe(true);
     const text = (result.content as { type: string; text: string }[])[0].text;
-    expect(text).toBe("filesystem read failed");
+    expect(text).toBe("An unexpected error occurred");
   });
 });

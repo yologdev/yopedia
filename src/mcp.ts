@@ -84,7 +84,7 @@ import { query, saveAnswerToWiki, type QueryFormat } from "./lib/query";
 import { listQueries, type QueryHistoryEntry } from "./lib/query-history";
 import { isUrl } from "./lib/fetch";
 import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH, MAX_QUESTION_LENGTH, REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT } from "./lib/constants";
-import { ClientInputError, getErrorMessage } from "./lib/errors";
+import { ClientInputError, safeErrorMessage } from "./lib/errors";
 import { patchMetadata, type PatchMetadataResult } from "./lib/patch-metadata";
 import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages, extractPageMeta } from "./lib/agents";
 import { listContributors, buildContributorProfile } from "./lib/contributors";
@@ -588,7 +588,7 @@ export async function handleBatchIngest(args: {
         catch (vErr) { logger.warn("mcp", `vault filing failed for ${url}: ${(vErr as Error).message}`); }
       }
     } catch (err) {
-      results.push({ url, error: getErrorMessage(err) });
+      results.push({ url, error: safeErrorMessage(err) });
       failed++;
     }
   }
@@ -1952,7 +1952,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -1988,7 +1988,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2032,7 +2032,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2072,7 +2072,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2111,7 +2111,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2157,7 +2157,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2194,7 +2194,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2233,7 +2233,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2277,7 +2277,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2323,7 +2323,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2373,7 +2373,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2418,7 +2418,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2468,7 +2468,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2518,7 +2518,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2563,7 +2563,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2625,7 +2625,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2672,7 +2672,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2719,7 +2719,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2765,7 +2765,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2800,7 +2800,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2846,7 +2846,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2883,7 +2883,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2925,7 +2925,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -2971,7 +2971,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3017,7 +3017,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3056,7 +3056,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3099,7 +3099,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3146,7 +3146,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3191,7 +3191,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3244,7 +3244,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3290,7 +3290,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3333,7 +3333,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3377,7 +3377,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3436,7 +3436,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3490,7 +3490,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3533,7 +3533,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3581,7 +3581,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3627,7 +3627,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3663,7 +3663,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3701,7 +3701,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3747,7 +3747,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3793,7 +3793,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3837,7 +3837,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3878,7 +3878,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3922,7 +3922,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -3970,7 +3970,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -4013,7 +4013,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -4053,7 +4053,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -4093,7 +4093,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -4137,7 +4137,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
@@ -4175,7 +4175,7 @@ export async function createMcpServer(): Promise<McpServer> {
         content: [
           {
             type: "text" as const,
-            text: (err as Error).message,
+            text: safeErrorMessage(err),
           },
         ],
         isError: true,
