@@ -25,6 +25,7 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 //                                   consumer worker; has no Clerk session)
 //   - /api/tasks/scan            — the system service token ONLY (the cron)
 //   - /api/wiki                   — Clerk session OR the system service token
+//   - /api/wiki/dataview          — read-only POST, getPrincipal() for visibility
 //   - /api/wiki/<slug>            — Clerk session OR the system service token
 //   - /api/wiki/<slug>/revisions   — Clerk session OR the system service token
 //   - /api/mcp                    — remote MCP: Bearer agent/service token (reads need none)
@@ -57,6 +58,10 @@ const IN_ROUTE_AUTH_PATHS = new Set([
   // Wiki page creation: authenticated in-route via Clerk session OR the
   // service token (agents create pages via REST).
   "/api/wiki",
+  // Dataview query: a read-only POST that filters pages by frontmatter.
+  // Authenticates in-route via getPrincipal() (returns null for anonymous
+  // callers — scopes visibility, not access). Rate-limited by IP.
+  "/api/wiki/dataview",
 ]);
 const AGENT_INGEST_RE = /^\/api\/agents\/[^/]+\/ingest$/;
 const AGENT_PUBLISH_RE = /^\/api\/agents\/[^/]+\/publish$/;
