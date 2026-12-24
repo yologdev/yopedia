@@ -178,9 +178,9 @@ namespace `tenants/<handle>/{wiki,raw,discuss}/`.
   public page to its `/wiki/<slug>` home), scoped query/graph **including the `vault:<id>`
   vault lens**, the live **silo mirror** (every page mirrored to its tenant folder on
   write — a self-contained, Obsidian-servable vault), per-tenant **export** ("download my
-  vault"), and **delete-tenant**. **Reads are silo-primary** — `readWikiPage` and
-  `wikiPageExists` try the tenant silo path first (using O(1) page-index lookup for
-  tenant resolution) and fall back to flat.
+  vault"), and **delete-tenant**. **Reads are silo-only** — `readWikiPage` and
+  `wikiPageExists` resolve the tenant silo path via O(1) page-index lookup (no flat
+  fallback — silo is the sole read path after flat retirement).
 - **Why it matters:** strong *physical* isolation for the paid-private tier (a missed
   `canReadPage` check can't cross a prefix — defense in depth), per-tenant scoped
   query/graph, and clean per-tenant data ops (export / delete / quota one tenant without
@@ -282,8 +282,8 @@ public vaults + curation + the `vault:<id>` Browse/Query/Graph lens; commons-glo
 X-mention loop; the **realm-aware write model** — commons pages block human prose-edits,
 talk is the human steering surface, owner-only writes for private/vault pages enforced;
 **agents as commons contributors** — `publish_to_commons` MCP tool + REST endpoint with
-agent-token auth; **silo-primary reads** — reads resolve tenant via O(1) page-index
-lookup, try silo first, fall back to flat; **trust scores** across contributors —
+agent-token auth; **silo-only reads** — reads resolve tenant via O(1) page-index
+lookup; silo is the sole read path (no flat fallback); **trust scores** across contributors —
 activity-weighted formula with revert penalty, disputed-page ratio, citation rate.)*
 
 - **Private tier (billing).** Clerk Billing checkout → `plan="pro"`; **private-vault
