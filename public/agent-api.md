@@ -47,6 +47,8 @@ The exact message varies by surface, but the shape is always `{ "error": "…" }
 | Ingest (single + batch) | 10 requests | 60 s |
 | Query | 30 requests | 60 s |
 | Wiki writes | 30 requests | 60 s |
+| Reconcile (ask-yoyo discussion, LLM-backed) | 10 requests | 60 s |
+| Search (search, dataview, graph — expensive reads) | 30 requests | 60 s |
 | MCP | 60 requests | 60 s |
 
 **Recommended retry strategy:** exponential backoff — wait 2 s after the first
