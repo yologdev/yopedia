@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendQuery, listQueries, markSaved } from "@/lib/query-history";
 import { getPrincipal } from "@/lib/auth";
+import { MAX_CONTENT_LENGTH, MAX_QUESTION_LENGTH } from "@/lib/constants";
 import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { isQueryFormat } from "@/lib/query-format";
@@ -95,6 +96,23 @@ export async function POST(request: NextRequest) {
     if (!answer || typeof answer !== "string" || !answer.trim()) {
       return NextResponse.json(
         { error: "answer is required and must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+
+    if (question.trim().length > MAX_QUESTION_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Question too long: ${question.trim().length.toLocaleString()} chars exceeds the ${MAX_QUESTION_LENGTH.toLocaleString()} char limit.`,
+        },
+        { status: 400 },
+      );
+    }
+    if (answer.trim().length > MAX_CONTENT_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Answer too long: ${answer.trim().length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit.`,
+        },
         { status: 400 },
       );
     }
