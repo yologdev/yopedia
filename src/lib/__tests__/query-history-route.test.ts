@@ -19,6 +19,7 @@ vi.mock("@/lib/auth", () => ({
   getPrincipal: vi.fn(async () => ({ id: "asker", handle: "asker" })),
 }));
 
+import { MAX_CONTENT_LENGTH, MAX_QUESTION_LENGTH } from "@/lib/constants";
 import { appendQuery } from "@/lib/query-history";
 import { POST } from "@/app/api/query/history/route";
 
@@ -70,5 +71,61 @@ describe("POST /api/query/history — format validation", () => {
   it("omitting format leaves it absent", async () => {
     await POST(makeRequest(base));
     expect(mockedAppend.mock.calls[0][0].format).toBeUndefined();
+  });
+});
+
+describe("POST /api/query/history — size guards", () => {
+  it("rejects question exceeding MAX_QUESTION_LENGTH", async () => {
+    const res = await POST(
+      makeRequest({
+        question: "q".repeat(MAX_QUESTION_LENGTH + 1),
+        answer: "a",
+        sources: [],
+      }),
+    );
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error).toMatch(/Question too long/i);
+    expect(mockedAppend).not.toHaveBeenCalled();
+  });
+
+  it("rejects answer exceeding MAX_CONTENT_LENGTH", async () => {
+    const res = await POST(
+      makeRequest({
+        question: "q",
+        answer: "a".repeat(MAX_CONTENT_LENGTH + 1),
+        sources: [],
+      }),
+    );
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error).toMatch(/Answer too long/i);
+    expect(mockedAppend).not.toHaveBeenCalled();
+  });
+
+  it("accepts question and answer at exactly the limit", async () => {
+    const res = await POST(
+      makeRequest({
+        question: "q".repeat(MAX_QUESTION_LENGTH),
+        answer: "a".repeat(MAX_CONTENT_LENGTH),
+        sources: [],
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(mockedAppend).toHaveBeenCalled();
+  });
+
+  it("normal-sized entries still persist", async () => {
+    const res = await POST(
+      makeRequest({
+        question: "What is yopedia?",
+        answer: "A wiki for the agent age.",
+        sources: ["https://example.com"],
+      }),
+    );
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.success).toBe(true);
+    expect(mockedAppend).toHaveBeenCalled();
   });
 });
