@@ -690,12 +690,10 @@ export async function handleIngestXMention(args: {
   tags?: string[];
   triggeredBy?: string;
   vaultId?: string;
-}): Promise<{
-  slug: string;
-  title: string;
-  summary: string;
-  sourceUrl: string;
-}> {
+}): Promise<
+  | { slug: string; title: string; summary: string; sourceUrl: string }
+  | { queued: true; jobId: string; slug?: string }
+> {
   if (!args.url || args.url.trim().length === 0) {
     throw new Error("url is required and must be a non-empty string");
   }
@@ -709,33 +707,55 @@ export async function handleIngestXMention(args: {
   }
 
   const effectiveOwner = args.owner?.trim() || args.triggered_by.trim();
+  const trimmedUrl = args.url.trim();
+  const trimmedTriggeredBy = args.triggeredBy?.trim() || args.triggered_by.trim();
 
-  const result: IngestResult = await ingestXMention(
-    args.url.trim(),
-    args.triggeredBy?.trim() || args.triggered_by.trim(),
-    {
-      author: effectiveOwner,
-      owner: effectiveOwner,
-      ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
-    },
-  );
+  const jobId = crypto.randomUUID();
+  await createIngestJob({ jobId, url: trimmedUrl, owner: effectiveOwner });
 
-  // Read the written page to extract title and summary for the response
-  const page = await readWikiPageWithFrontmatter(result.primarySlug);
-  const title = page?.title ?? result.primarySlug;
+  const ingestOpts = {
+    author: effectiveOwner,
+    owner: effectiveOwner,
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+  };
+
+  const task: Task = {
+    kind: "ingest",
+    url: trimmedUrl,
+    sourceType: "x-mention",
+    owner: effectiveOwner,
+    author: effectiveOwner,
+    triggeredBy: trimmedTriggeredBy,
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+    ...(args.vaultId ? { vaultId: args.vaultId } : {}),
+    jobId,
+  };
+
+  const dispatch = await dispatchIngest(jobId, task, async () => {
+    const result: IngestResult = await ingestXMention(trimmedUrl, trimmedTriggeredBy, ingestOpts);
+    if (args.vaultId) {
+      try { await addToVault(args.vaultId, result.primarySlug); }
+      catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
+    }
+    return result;
+  });
+
+  if (dispatch.queued) {
+    return { queued: true, jobId: dispatch.jobId };
+  }
+
+  // Inline path (dev/test) — preserve the existing return shape
+  const page = await readWikiPageWithFrontmatter(dispatch.slug);
+  const title = page?.title ?? dispatch.slug;
   const summary = page
     ? extractSummary(page.body)
-    : `Ingested from ${args.url}`;
+    : `Ingested from ${trimmedUrl}`;
 
-  if (args.vaultId) {
-    try { await addToVault(args.vaultId, result.primarySlug); }
-    catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
-  }
   return {
-    slug: result.primarySlug,
+    slug: dispatch.slug,
     title,
     summary,
-    sourceUrl: args.url.trim(),
+    sourceUrl: trimmedUrl,
   };
 }
 
@@ -750,44 +770,64 @@ export async function handleIngestPdf(args: {
   owner?: string;
   triggeredBy?: string;
   vaultId?: string;
-}): Promise<{
-  slug: string;
-  title: string;
-  summary: string;
-  sourceUrl: string;
-}> {
+}): Promise<
+  | { slug: string; title: string; summary: string; sourceUrl: string }
+  | { queued: true; jobId: string; slug?: string }
+> {
   if (!args.pdf_url || !isUrl(args.pdf_url.trim())) {
     throw new Error(
       `Invalid URL: "${args.pdf_url}" — must start with http:// or https://`,
     );
   }
 
-  const result = await ingestPdf(
-    { pdfUrl: args.pdf_url.trim() },
-    {
-      ...(args.title ? { title: args.title } : {}),
-      ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
-      ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
-      ...(args.triggeredBy ? { triggeredBy: args.triggeredBy } : {}),
-    },
-  );
+  const trimmedUrl = args.pdf_url.trim();
 
-  // Read the written page to extract title and summary for the response
-  const page = await readWikiPageWithFrontmatter(result.primarySlug);
-  const pageTitle = page?.title ?? result.primarySlug;
+  const jobId = crypto.randomUUID();
+  await createIngestJob({ jobId, url: trimmedUrl, owner: args.owner ?? "system", title: args.title });
+
+  const ingestOpts = {
+    ...(args.title ? { title: args.title } : {}),
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+    ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
+    ...(args.triggeredBy ? { triggeredBy: args.triggeredBy } : {}),
+  };
+
+  const task: Task = {
+    kind: "ingest",
+    url: trimmedUrl,
+    source: "pdf",
+    ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+    ...(args.vaultId ? { vaultId: args.vaultId } : {}),
+    ...(args.title ? { title: args.title } : {}),
+    jobId,
+  };
+
+  const dispatch = await dispatchIngest(jobId, task, async () => {
+    const result = await ingestPdf({ pdfUrl: trimmedUrl }, ingestOpts);
+    if (args.vaultId) {
+      try { await addToVault(args.vaultId, result.primarySlug); }
+      catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
+    }
+    return result;
+  });
+
+  if (dispatch.queued) {
+    return { queued: true, jobId: dispatch.jobId };
+  }
+
+  // Inline path (dev/test) — preserve the existing return shape
+  const page = await readWikiPageWithFrontmatter(dispatch.slug);
+  const pageTitle = page?.title ?? dispatch.slug;
   const summary = page
     ? extractSummary(page.body)
-    : `Ingested PDF from ${args.pdf_url}`;
+    : `Ingested PDF from ${trimmedUrl}`;
 
-  if (args.vaultId) {
-    try { await addToVault(args.vaultId, result.primarySlug); }
-    catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
-  }
   return {
-    slug: result.primarySlug,
+    slug: dispatch.slug,
     title: pageTitle,
     summary,
-    sourceUrl: args.pdf_url.trim(),
+    sourceUrl: trimmedUrl,
   };
 }
 
@@ -802,43 +842,64 @@ export async function handleIngestImage(args: {
   tags?: string[];
   triggeredBy?: string;
   vaultId?: string;
-}): Promise<{
-  slug: string;
-  title: string;
-  summary: string;
-  sourceUrl: string;
-}> {
+}): Promise<
+  | { slug: string; title: string; summary: string; sourceUrl: string }
+  | { queued: true; jobId: string; slug?: string }
+> {
   if (!args.url || !isUrl(args.url.trim())) {
     throw new Error(
       `Invalid URL: "${args.url}" — must start with http:// or https://`,
     );
   }
 
-  const result = await ingestImage(
-    { imageUrl: args.url.trim() },
-    {
-      ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
-      ...(args.prompt ? { title: args.prompt } : {}),
-      ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
-      ...(args.triggeredBy ? { triggeredBy: args.triggeredBy } : {}),
-    },
-  );
+  const trimmedUrl = args.url.trim();
 
-  const page = await readWikiPageWithFrontmatter(result.primarySlug);
-  const pageTitle = page?.title ?? result.primarySlug;
+  const jobId = crypto.randomUUID();
+  await createIngestJob({ jobId, url: trimmedUrl, owner: args.owner ?? "system", title: args.prompt });
+
+  const ingestOpts = {
+    ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
+    ...(args.prompt ? { title: args.prompt } : {}),
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+    ...(args.triggeredBy ? { triggeredBy: args.triggeredBy } : {}),
+  };
+
+  const task: Task = {
+    kind: "ingest",
+    url: trimmedUrl,
+    source: "image",
+    ...(args.owner ? { owner: args.owner, author: args.owner } : {}),
+    ...(args.tags && args.tags.length > 0 ? { tags: args.tags } : {}),
+    ...(args.vaultId ? { vaultId: args.vaultId } : {}),
+    ...(args.prompt ? { title: args.prompt } : {}),
+    jobId,
+  };
+
+  const dispatch = await dispatchIngest(jobId, task, async () => {
+    const result = await ingestImage({ imageUrl: trimmedUrl }, ingestOpts);
+    if (args.vaultId) {
+      try { await addToVault(args.vaultId, result.primarySlug); }
+      catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
+    }
+    return result;
+  });
+
+  if (dispatch.queued) {
+    return { queued: true, jobId: dispatch.jobId };
+  }
+
+  // Inline path (dev/test) — preserve the existing return shape
+  const page = await readWikiPageWithFrontmatter(dispatch.slug);
+  const pageTitle = page?.title ?? dispatch.slug;
   const summary = page
     ? extractSummary(page.body)
-    : `Ingested image from ${args.url}`;
+    : `Ingested image from ${trimmedUrl}`;
 
-  if (args.vaultId) {
-    try { await addToVault(args.vaultId, result.primarySlug); }
-    catch (err) { logger.warn("mcp", `vault filing failed: ${(err as Error).message}`); }
-  }
   return {
-    slug: result.primarySlug,
+    slug: dispatch.slug,
     title: pageTitle,
     summary,
-    sourceUrl: args.url.trim(),
+    sourceUrl: trimmedUrl,
   };
 }
 

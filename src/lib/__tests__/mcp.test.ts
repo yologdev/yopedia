@@ -2163,6 +2163,9 @@ describe("ingest_pdf", () => {
         triggeredBy: "bob",
       });
 
+      // Inline mode (no queue in tests) — result has the full shape
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return; // narrowing guard
       expect(result.slug).toBeTruthy();
       expect(result.sourceUrl).toBe("https://example.com/doc.pdf");
 
@@ -2192,6 +2195,8 @@ describe("ingest_pdf", () => {
         pdf_url: "https://example.com/another.pdf",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       expect(result.sourceUrl).toBe("https://example.com/another.pdf");
     } finally {
@@ -2214,6 +2219,8 @@ describe("ingest_pdf", () => {
         owner: "tester",
         vaultId: vid,
       });
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       const vault = await getVault(vid);
       expect(vault).toBeTruthy();
@@ -2253,6 +2260,9 @@ describe("ingest_image", () => {
         url: "https://example.com/photo.png",
       });
 
+      // Inline mode (no queue in tests) — result has the full shape
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return; // narrowing guard
       expect(result.slug).toBeTruthy();
       expect(result.title).toBeTruthy();
       expect(result.sourceUrl).toBe("https://example.com/photo.png");
@@ -2280,6 +2290,8 @@ describe("ingest_image", () => {
         triggeredBy: "bob",
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       expect(result.sourceUrl).toBe("https://example.com/diagram.jpg");
 
@@ -2311,6 +2323,8 @@ describe("ingest_image", () => {
         owner: "tester",
         vaultId: vid,
       });
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       const vault = await getVault(vid);
       expect(vault).toBeTruthy();
@@ -2333,6 +2347,8 @@ describe("ingest_image", () => {
         tags: ["photography", "test"],
       });
 
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
 
       // Verify the page was created with the expected tags
@@ -2394,6 +2410,9 @@ describe("ingest_x_mention", () => {
         url: "https://x.com/user/status/123",
         triggered_by: "@yoyo",
       });
+      // Inline mode (no queue in tests) — result has the full shape
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return; // narrowing guard
       expect(result.slug).toBeTruthy();
       expect(result.title).toBeTruthy();
       expect(typeof result.summary).toBe("string");
@@ -2417,6 +2436,8 @@ describe("ingest_x_mention", () => {
         url: "https://twitter.com/user/status/456",
         triggered_by: "@someone",
       });
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       expect(result.title).toBeTruthy();
       expect(typeof result.summary).toBe("string");
@@ -2440,6 +2461,8 @@ describe("ingest_x_mention", () => {
         url: "https://www.x.com/user/status/789",
         triggered_by: "@agent",
       });
+      expect("queued" in result).toBe(false);
+      if ("queued" in result) return;
       expect(result.slug).toBeTruthy();
       expect(result.title).toBeTruthy();
       expect(typeof result.summary).toBe("string");
