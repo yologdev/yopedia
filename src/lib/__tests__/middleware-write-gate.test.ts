@@ -32,6 +32,8 @@ describe("write-gate in-route auth exemptions", () => {
     expect(authenticatesInRoute("/api/wiki/transformers")).toBe(true);
     // Remote MCP — Bearer token (per-user agent token / service token).
     expect(authenticatesInRoute("/api/mcp")).toBe(true);
+    // Dataview query — read-only POST, in-route via getPrincipal() + IP rate limit.
+    expect(authenticatesInRoute("/api/wiki/dataview")).toBe(true);
   });
 
   it("does NOT exempt normal write paths (they need a Clerk session)", () => {
@@ -44,7 +46,6 @@ describe("write-gate in-route auth exemptions", () => {
   it("does NOT exempt fixed wiki sub-routes that are not slugs", () => {
     // These match the WIKI_SLUG_RE pattern but are fixed routes, not page slugs.
     // They must NOT be exempted from the Clerk write-gate.
-    expect(authenticatesInRoute("/api/wiki/dataview")).toBe(false);
     expect(authenticatesInRoute("/api/wiki/browse")).toBe(false);
     expect(authenticatesInRoute("/api/wiki/export")).toBe(false);
     expect(authenticatesInRoute("/api/wiki/graph")).toBe(false);
