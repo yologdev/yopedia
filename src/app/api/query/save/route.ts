@@ -3,8 +3,15 @@ import { saveAnswerToWiki } from "@/lib/query";
 import { getPrincipal } from "@/lib/auth";
 import { commonsPath, pagePath, ownerToTenant } from "@/lib/links";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { MAX_CONTENT_LENGTH, MAX_THREAD_TITLE_LENGTH } from "@/lib/constants";
 import { safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+
+/** Maximum number of source slugs allowed in a single save request. */
+const MAX_SOURCES = 50;
+
+/** Maximum character length of each source slug. */
+const MAX_SOURCE_SLUG_LENGTH = 200;
 
 export async function POST(request: NextRequest) {
   try {
@@ -41,6 +48,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (title.length > MAX_THREAD_TITLE_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Title too long: ${title.length.toLocaleString()} chars exceeds the ${MAX_THREAD_TITLE_LENGTH} char limit.`,
+        },
+        { status: 400 },
+      );
+    }
+
     if (
       !content ||
       typeof content !== "string" ||
@@ -48,6 +64,16 @@ export async function POST(request: NextRequest) {
     ) {
       return NextResponse.json(
         { error: "content is required and must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+
+    // Content-length guard — reject before any processing or storage I/O.
+    if (content.length > MAX_CONTENT_LENGTH) {
+      return NextResponse.json(
+        {
+          error: `Content too large: ${content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the content.`,
+        },
         { status: 400 },
       );
     }
@@ -63,6 +89,27 @@ export async function POST(request: NextRequest) {
       } else {
         return NextResponse.json(
           { error: "sources must be an array of strings (wiki page slugs)" },
+          { status: 400 },
+        );
+      }
+
+      if (validatedSources.length > MAX_SOURCES) {
+        return NextResponse.json(
+          {
+            error: `Too many sources: ${validatedSources.length} exceeds the limit of ${MAX_SOURCES}.`,
+          },
+          { status: 400 },
+        );
+      }
+
+      const oversizedSlug = validatedSources.find(
+        (s) => s.length > MAX_SOURCE_SLUG_LENGTH,
+      );
+      if (oversizedSlug) {
+        return NextResponse.json(
+          {
+            error: `Source slug too long: ${oversizedSlug.length} chars exceeds the ${MAX_SOURCE_SLUG_LENGTH} char limit.`,
+          },
           { status: 400 },
         );
       }
