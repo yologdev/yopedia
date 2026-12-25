@@ -3,6 +3,7 @@ import { verifyAgentToken, getAgent } from "@/lib/agents";
 import { getServicePrincipal, type Principal } from "@/lib/auth";
 import { getVault, vaultOwnedBy } from "@/lib/vault";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { MAX_MCP_BODY_BYTES } from "@/lib/constants";
 import {
   dispatchMcp,
   MCP_MAX_BATCH,
@@ -199,9 +200,46 @@ export async function POST(req: Request) {
       );
     }
 
+    // ---- Body size guard (before parsing) ------------------------------------
+    // Check content-length header first for a fast reject — a well-behaved
+    // client always sends it. As a belt-and-suspenders fallback (since
+    // content-length can be omitted or spoofed), we read the raw text, check
+    // byte length, then JSON.parse() — the oversized body is never parsed.
+    const clHeader = req.headers.get("content-length");
+    if (clHeader) {
+      const declared = Number(clHeader);
+      if (declared > MAX_MCP_BODY_BYTES) {
+        return NextResponse.json(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32600,
+              message: `Request body too large (${declared} bytes, max ${MAX_MCP_BODY_BYTES}).`,
+            },
+          },
+          { status: 413 },
+        );
+      }
+    }
+
     let body: unknown;
     try {
-      body = await req.json();
+      const raw = await req.text();
+      if (new Blob([raw]).size > MAX_MCP_BODY_BYTES) {
+        return NextResponse.json(
+          {
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32600,
+              message: `Request body too large (max ${MAX_MCP_BODY_BYTES} bytes).`,
+            },
+          },
+          { status: 413 },
+        );
+      }
+      body = JSON.parse(raw);
     } catch {
       return NextResponse.json(
         { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } },

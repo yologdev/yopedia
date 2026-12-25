@@ -183,6 +183,51 @@ describe("POST /api/mcp — transport", () => {
   });
 });
 
+describe("POST /api/mcp — body size guard", () => {
+  it("rejects an oversized body (content-length) with 413 and -32600", async () => {
+    // Craft a request with a content-length header exceeding MAX_MCP_BODY_BYTES
+    // (512 KB). The body itself can be small — the header check rejects first.
+    const small = JSON.stringify({ id: 1, method: "ping" });
+    const req = new Request("http://localhost/api/mcp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Length": String(600_000), // 600 KB > 512 KB limit
+      },
+      body: small,
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    const body = await res.json();
+    expect(body.jsonrpc).toBe("2.0");
+    expect(body.error.code).toBe(-32600);
+    expect(body.error.message).toContain("too large");
+  });
+
+  it("rejects an oversized body (actual bytes, no content-length) with 413", async () => {
+    // Build a genuinely large payload that exceeds the limit when read as text.
+    const bigPayload = JSON.stringify({
+      id: 1,
+      method: "tools/call",
+      params: { name: "create_page", arguments: { content: "x".repeat(600_000) } },
+    });
+    const req = new Request("http://localhost/api/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: bigPayload,
+    });
+    const res = await POST(req);
+    expect(res.status).toBe(413);
+    const body = await res.json();
+    expect(body.error.code).toBe(-32600);
+  });
+
+  it("allows a body under the limit", async () => {
+    const res = await POST(post({ id: 1, method: "ping" }));
+    expect(res.status).toBe(200);
+  });
+});
+
 describe("POST /api/mcp — MCP v2 protocol", () => {
   it("server/discover returns supported versions and capabilities", async () => {
     const res = await POST(post({ id: 1, method: "server/discover" }));
