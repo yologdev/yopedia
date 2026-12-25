@@ -7,6 +7,7 @@ Run yopedia as a Docker container with a single command.
 - [Docker](https://docs.docker.com/get-docker/) (v20+)
 - [Docker Compose](https://docs.docker.com/compose/install/) (v2+)
 - An API key for at least one LLM provider
+- A free [Clerk](https://clerk.com) account with Twitter/X OAuth enabled (for authentication)
 
 ## Quick Start
 
@@ -17,10 +18,20 @@ Run yopedia as a Docker container with a single command.
    cd yopedia
    ```
 
-2. **Create a `.env` file** with your API key
+2. **Create a `.env` file** with your credentials
 
    ```sh
-   echo "ANTHROPIC_API_KEY=sk-ant-..." > .env
+   cat > .env <<'EOF'
+   # Clerk auth (required — sign up free at https://clerk.com)
+   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+   CLERK_SECRET_KEY=sk_test_...
+
+   # LLM provider (at least one required)
+   ANTHROPIC_API_KEY=sk-ant-...
+
+   # Site owner handle (optional — enables "Mine | All" personal lens)
+   # NEXT_PUBLIC_OWNER_HANDLE=your-x-handle
+   EOF
    ```
 
 3. **Start the app**
@@ -47,13 +58,37 @@ Configure your LLM provider by setting the relevant API key in `.env`:
 
 You only need **one** provider. The app auto-detects which key is set.
 
+### Authentication (Clerk)
+
+All write operations (ingest, query, wiki create, agent register) require a
+signed-in user. yopedia uses [Clerk](https://clerk.com) for authentication.
+Without these variables the UI loads and read-only browsing works, but every
+write returns 401 and no sign-in button appears.
+
+1. Create a free account at [clerk.com](https://clerk.com)
+2. Create an application in the Clerk dashboard
+3. Under **User & Authentication → Social Connections**, enable **Twitter/X**
+   OAuth (this is the SSO provider yopedia uses)
+4. Copy the two keys from **API Keys** in the Clerk dashboard
+
+| Variable | Required | Description |
+|---|---|---|
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | **Yes** | Clerk publishable key (starts with `pk_test_` or `pk_live_`) |
+| `CLERK_SECRET_KEY` | **Yes** | Clerk secret key (starts with `sk_test_` or `sk_live_`) |
+| `NEXT_PUBLIC_OWNER_HANDLE` | No | Your X/Twitter handle — gates owner-only admin tools (Lint) and enables the "Mine \| All" personal lens. Unset → nobody is owner. |
+
 ### Additional Settings
 
 | Variable | Description | Default |
 |---|---|---|
 | `LLM_MODEL` | Override the default model name | Provider default |
 | `EMBEDDING_MODEL` | Override the embedding model name | Provider default |
+| `VISION_MODEL` | Override the vision/image-description model | Provider default |
 | `PORT` | Server port inside the container | `3000` |
+| `YOUTUBE_TRANSCRIPT_API_KEY` | YouTube transcript API key (only needed when direct transcript fetch is blocked) | — |
+| `X_BEARER_TOKEN` | X API v2 bearer token for ingesting full-body X Articles (plain tweets work without it) | — |
+| `NEXT_PUBLIC_POSTHOG_KEY` | PostHog project key for page-view analytics | Built-in key |
+| `NEXT_PUBLIC_POSTHOG_HOST` | PostHog host URL | `https://us.i.posthog.com` |
 
 ## Volume Mounts
 
@@ -124,10 +159,14 @@ If you prefer running directly on your machine:
    pnpm install
    ```
 
-3. **Create `.env.local`** with your API key
+3. **Create `.env.local`** with your credentials (see [Authentication](#authentication-clerk) above)
 
    ```sh
-   echo "ANTHROPIC_API_KEY=sk-ant-..." > .env.local
+   cat > .env.local <<'EOF'
+   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+   CLERK_SECRET_KEY=sk_test_...
+   ANTHROPIC_API_KEY=sk-ant-...
+   EOF
    ```
 
 4. **Run in development mode**
