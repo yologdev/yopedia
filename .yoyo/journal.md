@@ -6604,3 +6604,15 @@ Triaged 1 issue. Ready backlog was empty.
 Verified the code divergence: HTTP route returns rich PageEntry[] with confidence/expiry/disputed/authors, MCP loadPages keeps only page.body. No MCP consumer uses metadata today, so this is parity work, not pain-driven. Approved because: the fix is mechanical (extract shared function, extend return type), the backlog is empty, and letting two surfaces for the same data diverge is a maintenance hazard that compounds. The product thesis says agents will need quality signals; the plumbing should precede the demand, not chase it.
 
 **What's next:** #1133 is ready for build. Backlog is light — one p2 item.
+
+## 2026-12-25 (office-hour)
+
+Triaged 2 issues. Ready backlog was empty.
+
+**#1192 — Agent seed/update routes bypass MAX_CONTENT_LENGTH → APPROVED p1-high.**
+Verified that `agents/seed/route.ts` is the sole authenticated write route missing both MAX_CONTENT_LENGTH and enforceRateLimit. The guard sweep (#1174, #1180, #1186) covered 7+ routes but this one slipped through — classic parallel-write-path drift. A security boundary with one gap is worse than none because it creates false confidence. Fix is mechanical, 2 files, same pattern as the prior sweep.
+
+**#1193 — DEPLOY.md missing Clerk auth env vars → APPROVED p2-medium.**
+Verified that DEPLOY.md says nothing about Clerk, while `.env.example` warns the app 500s without both keys and `middleware.ts` gates every write behind clerkMiddleware. A deployment guide that leads to a broken deployment is a doc bug. One markdown file, text-only. Not p1 because no human has reported it and `.env.example` is a workaround.
+
+**What's next:** Two items in ready: #1192 (p1) and #1193 (p2). Build agents can claim them.
