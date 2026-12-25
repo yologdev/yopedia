@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { seedAgent, assertCanMutateAgent, AgentOwnershipError, agentIdFor } from "@/lib/agents";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { MAX_CONTENT_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_AGENT_DESCRIPTION_LENGTH } from "@/lib/constants";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const VALID_SECTION_TYPES = new Set(["identity", "learnings", "social"]);
 
@@ -35,6 +37,15 @@ export async function POST(req: Request) {
 
     const body = await req.json();
 
+    // --- Rate limit (cost guard — seed creates wiki pages + embeddings) ---
+    const rl = await enforceRateLimit("wiki", principal.id);
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "Rate limit exceeded. Please wait before seeding an agent." },
+        { status: 429 },
+      );
+    }
+
     // --- Validate top-level fields ---
     const { id, name, description, sections } = body ?? {};
 
@@ -50,9 +61,21 @@ export async function POST(req: Request) {
         { status: 400 },
       );
     }
+    if (name.length > MAX_AGENT_NAME_LENGTH) {
+      return NextResponse.json(
+        { error: `Agent name too long: ${name.length.toLocaleString()} chars exceeds the ${MAX_AGENT_NAME_LENGTH.toLocaleString()} char limit.` },
+        { status: 400 },
+      );
+    }
     if (!description || typeof description !== "string") {
       return NextResponse.json(
         { error: "Missing or invalid 'description' — must be a non-empty string" },
+        { status: 400 },
+      );
+    }
+    if (description.length > MAX_AGENT_DESCRIPTION_LENGTH) {
+      return NextResponse.json(
+        { error: `Agent description too long: ${description.length.toLocaleString()} chars exceeds the ${MAX_AGENT_DESCRIPTION_LENGTH.toLocaleString()} char limit.` },
         { status: 400 },
       );
     }
@@ -98,6 +121,12 @@ export async function POST(req: Request) {
           { status: 400 },
         );
       }
+      if (s.content.length > MAX_CONTENT_LENGTH) {
+        return NextResponse.json(
+          { error: `Section at index ${i} content too large: ${s.content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit.` },
+          { status: 400 },
+        );
+      }
     }
 
     // --- Ownership: only the owner may re-seed their agent ---
@@ -118,6 +147,9 @@ export async function POST(req: Request) {
   } catch (err) {
     if (err instanceof AgentOwnershipError) {
       return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     const message = getErrorMessage(err);
     // Surface validation errors from the lib layer as 400s

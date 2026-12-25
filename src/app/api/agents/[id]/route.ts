@@ -9,7 +9,7 @@ import {
 import type { UpdateAgentOptions } from "@/lib/agents";
 import { listReadableWikiPages } from "@/lib/wiki";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 interface RouteParams {
@@ -200,6 +200,9 @@ export async function PUT(req: Request, { params }: RouteParams) {
   } catch (err) {
     if (err instanceof AgentOwnershipError) {
       return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     const message = getErrorMessage(err);
     if (

@@ -725,6 +725,28 @@ describe("seedAgent", () => {
     ).rejects.toThrow(/non-empty 'description'/);
   });
 
+  it("rejects name exceeding MAX_AGENT_NAME_LENGTH", async () => {
+    await expect(
+      seedAgent({
+        id: "test",
+        name: "a".repeat(201),
+        description: "Test",
+        sections: [],
+      }),
+    ).rejects.toThrow(/name too long/i);
+  });
+
+  it("rejects description exceeding MAX_AGENT_DESCRIPTION_LENGTH", async () => {
+    await expect(
+      seedAgent({
+        id: "test",
+        name: "Test",
+        description: "b".repeat(2001),
+        sections: [],
+      }),
+    ).rejects.toThrow(/description too long/i);
+  });
+
   it("works with no sections (registers agent only)", async () => {
     const result = await seedAgent({
       id: "empty-agent",
@@ -808,6 +830,39 @@ describe("updateAgent", () => {
     await expect(updateAgent("yoyo", { description: "" })).rejects.toThrow(
       /non-empty string/,
     );
+  });
+
+  it("rejects name exceeding MAX_AGENT_NAME_LENGTH", async () => {
+    await registerAgent(baseProfile());
+    const longName = "a".repeat(201);
+    await expect(updateAgent("yoyo", { name: longName })).rejects.toThrow(
+      /name too long/i,
+    );
+  });
+
+  it("rejects description exceeding MAX_AGENT_DESCRIPTION_LENGTH", async () => {
+    await registerAgent(baseProfile());
+    const longDesc = "b".repeat(2001);
+    await expect(updateAgent("yoyo", { description: longDesc })).rejects.toThrow(
+      /description too long/i,
+    );
+  });
+
+  it("rejects addPages entry with content exceeding MAX_CONTENT_LENGTH", async () => {
+    await registerAgent(baseProfile());
+    const bigContent = "x".repeat(100_001);
+    await expect(
+      updateAgent("yoyo", {
+        addPages: [
+          {
+            slug: "big-page",
+            title: "Big",
+            type: "identity",
+            content: bigContent,
+          },
+        ],
+      }),
+    ).rejects.toThrow(/content too large/i);
   });
 
   it("removes pages from all lists", async () => {

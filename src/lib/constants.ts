@@ -26,6 +26,12 @@ export const MAX_PDF_SIZE = 20 * 1024 * 1024;
 /** Maximum extracted text content length passed downstream (100 K chars). */
 export const MAX_CONTENT_LENGTH = 100_000;
 
+/** Maximum agent display name length (chars). */
+export const MAX_AGENT_NAME_LENGTH = 200;
+
+/** Maximum agent description length (chars). */
+export const MAX_AGENT_DESCRIPTION_LENGTH = 2_000;
+
 /** URL fetch timeout in milliseconds (15 seconds). */
 export const FETCH_TIMEOUT_MS = 15_000;
 
