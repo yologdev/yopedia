@@ -10,6 +10,17 @@
 /** Canonical production URL — the single source of truth for the live origin. */
 export const SITE_URL = "https://yopedia.yolog.dev";
 
+// ---- MCP body size --------------------------------------------------------
+
+/**
+ * Maximum raw HTTP body size (bytes) accepted by the MCP route before JSON
+ * parsing. 512 KB is generous for a 20-message batch where the largest tool
+ * argument is a 100 K-char wiki page, plus JSON-RPC framing overhead. The
+ * check runs *before* `req.json()` / `JSON.parse()` so an oversized payload
+ * never gets buffered into a parsed object.
+ */
+export const MAX_MCP_BODY_BYTES = 512 * 1024;
+
 // ---- Ingest / Fetch -------------------------------------------------------
 
 /** Maximum HTTP response body size in bytes (5 MB). */
