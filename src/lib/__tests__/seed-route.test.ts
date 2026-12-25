@@ -28,8 +28,14 @@ vi.mock("@/lib/auth", () => ({
   getServicePrincipal: vi.fn(() => null),
 }));
 
+// Rate-limit mock — allowed by default; tests override when needed.
+vi.mock("@/lib/rate-limit", () => ({
+  enforceRateLimit: vi.fn(async () => ({ allowed: true, remaining: 29 })),
+}));
+
 import { seedAgent, assertCanMutateAgent, AgentOwnershipError } from "@/lib/agents";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { POST } from "@/app/api/agents/seed/route";
 import type { AgentProfile } from "@/lib/types";
 
@@ -37,6 +43,7 @@ const mockedSeedAgent = vi.mocked(seedAgent);
 const mockedAssertCanMutate = vi.mocked(assertCanMutateAgent);
 const mockedGetPrincipal = vi.mocked(getPrincipal);
 const mockedGetServicePrincipal = vi.mocked(getServicePrincipal);
+const mockedEnforceRateLimit = vi.mocked(enforceRateLimit);
 
 function makeRequest(body: unknown): NextRequest {
   return new NextRequest("http://localhost:3000/api/agents/seed", {
@@ -94,6 +101,8 @@ beforeEach(() => {
   mockedGetPrincipal.mockResolvedValue({ id: "test-user", handle: "test-user" });
   mockedGetServicePrincipal.mockReset();
   mockedGetServicePrincipal.mockReturnValue(null);
+  mockedEnforceRateLimit.mockReset();
+  mockedEnforceRateLimit.mockResolvedValue({ allowed: true, remaining: 29 });
 });
 
 // ---------------------------------------------------------------------------
@@ -289,6 +298,61 @@ describe("POST /api/agents/seed", () => {
       expect(res.status).toBe(400);
       const data = await res.json();
       expect(data.error).toMatch(/content/i);
+    });
+
+    it("rejects section content exceeding MAX_CONTENT_LENGTH", async () => {
+      const body = validBody();
+      (body.sections[0] as Record<string, unknown>).content = "x".repeat(100_001);
+      const res = await POST(makeRequest(body));
+      expect(res.status).toBe(400);
+      const data = await res.json();
+      expect(data.error).toMatch(/content too large/i);
+    });
+  });
+
+  describe("validation — name and description length", () => {
+    it("rejects name exceeding 200 chars", async () => {
+      const body = { ...validBody(), name: "a".repeat(201) };
+      const res = await POST(makeRequest(body));
+      expect(res.status).toBe(400);
+      const data = await res.json();
+      expect(data.error).toMatch(/name too long/i);
+    });
+
+    it("accepts name at exactly 200 chars", async () => {
+      const body = { ...validBody(), name: "a".repeat(200) };
+      const res = await POST(makeRequest(body));
+      expect(res.status).toBe(201);
+    });
+
+    it("rejects description exceeding 2,000 chars", async () => {
+      const body = { ...validBody(), description: "b".repeat(2001) };
+      const res = await POST(makeRequest(body));
+      expect(res.status).toBe(400);
+      const data = await res.json();
+      expect(data.error).toMatch(/description too long/i);
+    });
+
+    it("accepts description at exactly 2,000 chars", async () => {
+      const body = { ...validBody(), description: "b".repeat(2000) };
+      const res = await POST(makeRequest(body));
+      expect(res.status).toBe(201);
+    });
+  });
+
+  describe("rate limiting", () => {
+    it("returns 429 when rate limit is exceeded", async () => {
+      mockedEnforceRateLimit.mockResolvedValue({ allowed: false, remaining: 0 });
+      const res = await POST(makeRequest(validBody()));
+      expect(res.status).toBe(429);
+      const data = await res.json();
+      expect(data.error).toMatch(/rate limit/i);
+      expect(mockedSeedAgent).not.toHaveBeenCalled();
+    });
+
+    it("calls enforceRateLimit with 'wiki' surface and principal id", async () => {
+      await POST(makeRequest(validBody()));
+      expect(mockedEnforceRateLimit).toHaveBeenCalledWith("wiki", "test-user");
     });
   });
 

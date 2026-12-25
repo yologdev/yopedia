@@ -12,6 +12,7 @@
 import { getStorage } from "./storage";
 import { getDataDir } from "./config";
 import { isEnoent, ClientInputError } from "./errors";
+import { MAX_CONTENT_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_AGENT_DESCRIPTION_LENGTH } from "./constants";
 import { serializeFrontmatter } from "./frontmatter";
 import { slugify } from "./slugify";
 import { writeWikiPageWithSideEffects } from "./lifecycle";
@@ -630,6 +631,11 @@ export async function updateAgent(
     if (typeof options.name !== "string" || options.name.trim().length === 0) {
       throw new Error("Agent name must be a non-empty string");
     }
+    if (options.name.length > MAX_AGENT_NAME_LENGTH) {
+      throw new ClientInputError(
+        `Agent name too long: ${options.name.length.toLocaleString()} chars exceeds the ${MAX_AGENT_NAME_LENGTH.toLocaleString()} char limit.`,
+      );
+    }
     existing.name = options.name;
   }
   if (options.description !== undefined) {
@@ -638,6 +644,11 @@ export async function updateAgent(
       options.description.trim().length === 0
     ) {
       throw new Error("Agent description must be a non-empty string");
+    }
+    if (options.description.length > MAX_AGENT_DESCRIPTION_LENGTH) {
+      throw new ClientInputError(
+        `Agent description too long: ${options.description.length.toLocaleString()} chars exceeds the ${MAX_AGENT_DESCRIPTION_LENGTH.toLocaleString()} char limit.`,
+      );
     }
     existing.description = options.description;
   }
@@ -683,6 +694,13 @@ export async function updateAgent(
     const expiryStr = oneYearFromNow.toISOString().slice(0, 10);
 
     for (const page of options.addPages) {
+      // Guard: reject oversized page content before creating the wiki page.
+      if (page.content && page.content.length > MAX_CONTENT_LENGTH) {
+        throw new ClientInputError(
+          `Page "${page.slug}" content too large: ${page.content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit.`,
+        );
+      }
+
       // Build frontmatter
       const frontmatter: Record<string, string | string[] | number | boolean> =
         {
@@ -805,8 +823,18 @@ export async function seedAgent(options: SeedAgentOptions): Promise<AgentProfile
   if (!options.name || typeof options.name !== "string") {
     throw new Error("seedAgent requires a non-empty 'name'");
   }
+  if (options.name.length > MAX_AGENT_NAME_LENGTH) {
+    throw new ClientInputError(
+      `Agent name too long: ${options.name.length.toLocaleString()} chars exceeds the ${MAX_AGENT_NAME_LENGTH.toLocaleString()} char limit.`,
+    );
+  }
   if (!options.description || typeof options.description !== "string") {
     throw new Error("seedAgent requires a non-empty 'description'");
+  }
+  if (options.description.length > MAX_AGENT_DESCRIPTION_LENGTH) {
+    throw new ClientInputError(
+      `Agent description too long: ${options.description.length.toLocaleString()} chars exceeds the ${MAX_AGENT_DESCRIPTION_LENGTH.toLocaleString()} char limit.`,
+    );
   }
 
   const now = new Date();
