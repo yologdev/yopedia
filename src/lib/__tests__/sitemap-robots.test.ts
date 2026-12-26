@@ -23,8 +23,8 @@ import robots from "@/app/robots";
 const mockGetCommonsIndex = getCommonsIndex as ReturnType<typeof vi.fn>;
 const mockGetContributorIndex = getContributorIndex as ReturnType<typeof vi.fn>;
 
-/** Number of static pages in the sitemap (/, /about, /wiki, /wiki/contributors, /wiki/graph, /wiki/log). */
-const STATIC_COUNT = 6;
+/** Number of static pages in the sitemap (/, /about, /wiki, /wiki/contributors, /wiki/graph, /wiki/log, /query, /ingest, /agent-api). */
+const STATIC_COUNT = 9;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -53,7 +53,7 @@ describe("sitemap", () => {
 
     const result = await sitemap();
 
-    // Static pages: /, /about, /wiki, /wiki/contributors, /wiki/graph, /wiki/log
+    // Static pages: /, /about, /wiki, /wiki/contributors, /wiki/graph, /wiki/log, /query, /ingest, /agent-api
     expect(result.length).toBe(STATIC_COUNT + entries.length);
     expect(result[0].url).toBe(`${SITE_URL}/`);
     expect(result[1].url).toBe(`${SITE_URL}/about`);
@@ -61,12 +61,15 @@ describe("sitemap", () => {
     expect(result[3].url).toBe(`${SITE_URL}/wiki/contributors`);
     expect(result[4].url).toBe(`${SITE_URL}/wiki/graph`);
     expect(result[5].url).toBe(`${SITE_URL}/wiki/log`);
+    expect(result[6].url).toBe(`${SITE_URL}/query`);
+    expect(result[7].url).toBe(`${SITE_URL}/ingest`);
+    expect(result[8].url).toBe(`${SITE_URL}/agent-api`);
 
     // Dynamic wiki pages
-    expect(result[6].url).toBe(`${SITE_URL}/wiki/typescript`);
-    expect(result[6].lastModified).toBe("2025-06-01T00:00:00Z");
-    expect(result[7].url).toBe(`${SITE_URL}/wiki/rust`);
-    expect(result[7].lastModified).toBe("2025-07-15T12:00:00Z");
+    expect(result[9].url).toBe(`${SITE_URL}/wiki/typescript`);
+    expect(result[9].lastModified).toBe("2025-06-01T00:00:00Z");
+    expect(result[10].url).toBe(`${SITE_URL}/wiki/rust`);
+    expect(result[10].lastModified).toBe("2025-07-15T12:00:00Z");
   });
 
   it("handles entries without an updated date", async () => {
@@ -158,7 +161,7 @@ describe("sitemap", () => {
     const result = await sitemap();
     expect(result.length).toBe(STATIC_COUNT);
     expect(result[0].url).toBe(`${SITE_URL}/`);
-    expect(result[5].url).toBe(`${SITE_URL}/wiki/log`);
+    expect(result[8].url).toBe(`${SITE_URL}/agent-api`);
   });
 
   it("returns static pages when getContributorIndex throws", async () => {
@@ -181,7 +184,7 @@ describe("sitemap", () => {
 
     const result = await sitemap();
     expect(result.length).toBe(STATIC_COUNT + 1);
-    expect(result[6].url).toBe(`${SITE_URL}/wiki/ts`);
+    expect(result[9].url).toBe(`${SITE_URL}/wiki/ts`);
   });
 
   it("returns only static pages when both storage calls throw", async () => {
@@ -203,8 +206,17 @@ describe("sitemap", () => {
     mockGetCommonsIndex.mockResolvedValue(bigList);
 
     const result = await sitemap();
-    // 6 static + 50,000 dynamic = 50,006 → capped to 50,000
+    // 9 static + 50,000 dynamic = 50,009 → capped to 50,000
     expect(result.length).toBe(50_000);
+  });
+
+  it("includes /query, /ingest, and /agent-api as static entries", async () => {
+    mockGetCommonsIndex.mockResolvedValue([]);
+    const result = await sitemap();
+    const urls = result.map((r) => r.url);
+    expect(urls).toContain(`${SITE_URL}/query`);
+    expect(urls).toContain(`${SITE_URL}/ingest`);
+    expect(urls).toContain(`${SITE_URL}/agent-api`);
   });
 });
 
@@ -226,5 +238,74 @@ describe("robots", () => {
     expect(disallowed).toContain("/api/");
     expect(disallowed).toContain("/vault/");
     expect(disallowed).toContain("/settings/");
+  });
+});
+
+describe("nav-link sitemap coverage", () => {
+  /**
+   * Every internal href in NavHeader's primaryLinks and Footer's COLUMNS must
+   * either appear in the sitemap's STATIC_PAGES or be covered by a dynamic
+   * generator (/wiki/<slug> for wiki pages, /u/<handle> for profiles).
+   *
+   * This prevents new nav links from silently missing the sitemap.
+   */
+  it("every public nav and footer internal link is represented in the sitemap", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+
+    // Read source files to extract internal hrefs
+    const navSrc = fs.readFileSync(
+      path.resolve(__dirname, "../../components/NavHeader.tsx"),
+      "utf-8",
+    );
+    const footerSrc = fs.readFileSync(
+      path.resolve(__dirname, "../../components/Footer.tsx"),
+      "utf-8",
+    );
+
+    // Extract all href="/..." strings (internal links only)
+    const hrefPattern = /href:\s*"(\/[^"]+)"/g;
+    const internalHrefs = new Set<string>();
+    for (const src of [navSrc, footerSrc]) {
+      let match: RegExpExecArray | null;
+      while ((match = hrefPattern.exec(src)) !== null) {
+        internalHrefs.add(match[1]);
+      }
+    }
+
+    // Also pick up <Link href="/..."> or href="/..." in JSX
+    const jsxHrefPattern = /href="(\/[^"]+)"/g;
+    for (const src of [navSrc, footerSrc]) {
+      let match: RegExpExecArray | null;
+      while ((match = jsxHrefPattern.exec(src)) !== null) {
+        internalHrefs.add(match[1]);
+      }
+    }
+
+    // Build the sitemap (with empty commons + contributors)
+    mockGetCommonsIndex.mockResolvedValue([]);
+    mockGetContributorIndex.mockResolvedValue(null);
+    const result = await sitemap();
+    const sitemapPaths = new Set(
+      result.map((r) => r.url.replace(SITE_URL, "")),
+    );
+
+    // Dynamic prefixes covered by generators (wiki pages, user profiles)
+    const dynamicPrefixes = ["/wiki/", "/u/"];
+
+    // Auth-only or non-public pages that are intentionally excluded from the sitemap
+    const excludedPaths = new Set(["/vault", "/agents", "/lint", "/settings", "/waitlist", "/save"]);
+
+    const missing: string[] = [];
+    for (const href of internalHrefs) {
+      if (excludedPaths.has(href)) continue;
+      const inStatic = sitemapPaths.has(href);
+      const inDynamic = dynamicPrefixes.some((prefix) => href.startsWith(prefix));
+      if (!inStatic && !inDynamic) {
+        missing.push(href);
+      }
+    }
+
+    expect(missing).toEqual([]);
   });
 });
