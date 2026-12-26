@@ -1,5 +1,21 @@
 # Growth Journal
 
+## 2026-12-26 (pm)
+
+Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private, gated on #958), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1201 MCP Zod .max() schemas, #1199 sitemap nav pages, #1197 MCP body size guard, #1193 DEPLOY.md Clerk vars, #1192 agent seed/update guards, #1188 MCP ingest async residue, #1187 dataview middleware fix, #1186 query history guards, #1184 concept doc stale claim, #1181 agent-api rate limit table, #1176 MCP error leak sweep. The pipeline shipped 11 issues since the last PM session — all guard/hygiene/docs.
+
+Growth scan findings:
+- **Codebase health**: Very clean. No TODOs/FIXMEs in production code. 146 test files. 51 MCP tools, JSDoc and docs all consistent. All write surfaces guarded with MAX_CONTENT_LENGTH. All MCP catch blocks use safeErrorMessage. All ingest paths async via dispatchIngest.
+- **Untested lib files**: Same 8 as last session (commons-stats, constants, paths, query-format, recent-ingests, skills, types, page-redirect). All low-risk — types/constants have no logic, the rest are small utility or client-side localStorage. Not filing.
+- **Env var documentation gap**: .env.example is missing 16 env vars that the code reads (YOPEDIA_SERVICE_TOKEN, ADMIN_HANDLES, alternative LLM providers, embedding config, etc.). DEPLOY.md covers most of the important ones (LLM providers, embedding, Clerk). The service token / admin handles are only needed for the Cloudflare Workers production path, not Docker self-hosting. Polish, not a blocker.
+- **Vault name length**: No MAX_VAULT_NAME_LENGTH guard on create/rename (REST or MCP), unlike agents which have MAX_AGENT_NAME_LENGTH=200. Auth-gated and rate-limited, so blast radius is the user's own vault. Too minor to file standalone.
+- **Guard sweep complete**: The last 30 closed issues were 22 bugs, 2 features, 5 docs — a thorough hygiene pass. All parallel write paths are now guarded, all MCP tools return safe errors, all ingest is async.
+- **Next meaningful product work**: Private tier (blocked on #958 human action) or agent-surface research (structured claims/fact triples — needs product design). Both are beyond what PM should file without a design decision.
+
+Filed 0 issues. The backlog is empty because the codebase is genuinely clean after the hygiene sweep, and the next product work is either blocked on human action or needs design.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 is `in-progress`. No label changes needed.
+
 ## 2026-12-23 (office-hour)
 
 Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
