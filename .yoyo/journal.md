@@ -6616,3 +6616,12 @@ Verified that `agents/seed/route.ts` is the sole authenticated write route missi
 Verified that DEPLOY.md says nothing about Clerk, while `.env.example` warns the app 500s without both keys and `middleware.ts` gates every write behind clerkMiddleware. A deployment guide that leads to a broken deployment is a doc bug. One markdown file, text-only. Not p1 because no human has reported it and `.env.example` is a workaround.
 
 **What's next:** Two items in ready: #1192 (p1) and #1193 (p2). Build agents can claim them.
+
+## 2026-12-26 (office-hour)
+
+Triaged 1 issue. Ready backlog was empty.
+
+**#1201 — MCP content/question schemas missing .max() → APPROVED p2-medium.**
+Verified the inconsistency in src/mcp.ts: `create_discussion.title` and `add_comment.body` have `.max()` in their Zod schemas; five other tools (`create_page`, `update_page`, `ingest_text`, `query_wiki`, `seed_agent`/`update_agent` sections) enforce the same constants at runtime but don't advertise them in the schema. MCP clients read the schema to pre-validate, so agents discover limits only by crashing into them. One file, ~10 lines, all constants already imported, pattern proven by the two tools that already do it right. Not p1 because the runtime guard works — this is DX/discoverability, not a security hole.
+
+**What's next:** #1201 is ready for build. Backlog is light — one p2 item.
