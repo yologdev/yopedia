@@ -2106,7 +2106,7 @@ export async function createMcpServer(): Promise<McpServer> {
     description: "Create a new yopedia wiki page with the given slug and markdown content",
     inputSchema: {
       slug: z.string().describe("URL-safe page slug (e.g. 'neural-networks')"),
-      content: z.string().describe("Markdown body for the new page (include a # Heading for the title)"),
+      content: z.string().max(MAX_CONTENT_LENGTH).describe("Markdown body for the new page (include a # Heading for the title)"),
       author: z.string().optional().describe("Author handle for attribution (defaults to 'agent')"),
       owner: z.string().optional().describe("Owner handle — the accountable principal for this page. Required for 'Mine' view, private visibility, and tenant model. Typically your user handle."),
       tags: z.array(z.string()).optional().describe("Tags to categorize the page"),
@@ -2146,7 +2146,7 @@ export async function createMcpServer(): Promise<McpServer> {
     description: "Update an existing yopedia wiki page with new markdown content",
     inputSchema: {
       slug: z.string().describe("Slug of the page to update"),
-      content: z.string().describe("New markdown body for the page"),
+      content: z.string().max(MAX_CONTENT_LENGTH).describe("New markdown body for the page"),
       author: z.string().optional().describe("Author handle for attribution"),
       owner: z.string().optional().describe("Owner handle — set on pages that don't already have an owner. Existing ownership is preserved."),
     },
@@ -2397,7 +2397,7 @@ export async function createMcpServer(): Promise<McpServer> {
     description:
       "Ingest raw text content into the wiki — chunks the content, summarizes with an LLM, and creates/updates a wiki page with cross-references. Use this to contribute knowledge from documents, conversations, memory, or synthesized content without needing a URL. When a task queue is available the response is a queued job reference ({ queued, jobId }) that can be polled via ingest status; otherwise the result is returned inline.",
     inputSchema: {
-      content: z.string().describe("The text content to ingest into the wiki"),
+      content: z.string().max(MAX_CONTENT_LENGTH).describe("The text content to ingest into the wiki"),
       title: z
         .string()
         .optional()
@@ -2592,7 +2592,7 @@ export async function createMcpServer(): Promise<McpServer> {
     description:
       "Ask the wiki a question — searches relevant pages, synthesizes an answer with citations using an LLM",
     inputSchema: {
-      question: z.string().describe("The question to ask the wiki"),
+      question: z.string().max(MAX_QUESTION_LENGTH).describe("The question to ask the wiki"),
       format: z
         .enum(["prose", "table", "slides", "html"])
         .optional()
@@ -2801,7 +2801,7 @@ export async function createMcpServer(): Promise<McpServer> {
         slug: z.string().describe("Wiki page slug for this section"),
         title: z.string().describe("Page title"),
         type: z.enum(["identity", "learnings", "social"]).describe("Section type"),
-        content: z.string().describe("Markdown content for this section"),
+        content: z.string().max(MAX_CONTENT_LENGTH).describe("Markdown content for this section"),
       })).describe("Content sections to create as wiki pages"),
     },
     annotations: {
@@ -2881,7 +2881,7 @@ export async function createMcpServer(): Promise<McpServer> {
         slug: z.string().describe("Wiki page slug for this section"),
         title: z.string().describe("Page title"),
         type: z.enum(["identity", "learnings", "social"]).describe("Section type"),
-        content: z.string().describe("Markdown content for this section"),
+        content: z.string().max(MAX_CONTENT_LENGTH).describe("Markdown content for this section"),
       })).optional().describe("Pages to create and add to the agent profile"),
       removePages: z.array(z.string()).optional().describe("Page slugs to remove from the agent profile (does not delete wiki pages)"),
     },
