@@ -14,6 +14,9 @@ const STATIC_PAGES: MetadataRoute.Sitemap = [
   { url: `${SITE_URL}/wiki/contributors`, changeFrequency: "daily", priority: 0.6 },
   { url: `${SITE_URL}/wiki/graph`, changeFrequency: "weekly", priority: 0.5 },
   { url: `${SITE_URL}/wiki/log`, changeFrequency: "daily", priority: 0.5 },
+  { url: `${SITE_URL}/query`, changeFrequency: "daily", priority: 0.7 },
+  { url: `${SITE_URL}/ingest`, changeFrequency: "weekly", priority: 0.5 },
+  { url: `${SITE_URL}/agent-api`, changeFrequency: "monthly", priority: 0.4 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
