@@ -12,7 +12,7 @@ import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadFrontmatter, canWriteFrontmatter } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { MAX_CONTENT_LENGTH } from "@/lib/constants";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { patchMetadata } from "@/lib/patch-metadata";
 
 export async function DELETE(
@@ -65,9 +65,14 @@ export async function DELETE(
     const result = await deleteWikiPage(slug, principal?.handle);
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     const message = getErrorMessage(err);
-    const status = message.startsWith("page not found") ? 404 : 400;
-    return NextResponse.json({ error: message }, { status });
+    if (message.startsWith("page not found")) {
+      return NextResponse.json({ error: message }, { status: 404 });
+    }
+    return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
 
@@ -218,9 +223,8 @@ export async function PUT(
 
     return NextResponse.json(result);
   } catch (err) {
-    const message = getErrorMessage(err);
-    if (message.toLowerCase().startsWith("invalid slug")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
@@ -296,6 +300,9 @@ export async function PATCH(
 
     return NextResponse.json(result);
   } catch (err) {
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     const message = getErrorMessage(err);
     const code = (err as NodeJS.ErrnoException).code;
     let status = 500;
@@ -303,7 +310,6 @@ export async function PATCH(
     else if (code === "PLAN_REQUIRED") status = 402;
     else if (code === "NOT_OWNER") status = 403;
     else if (code === "NOT_FOUND") status = 404;
-    else if (message.toLowerCase().startsWith("invalid slug")) status = 400;
     return NextResponse.json(
       { error: status === 500 ? safeErrorMessage(err) : message },
       { status },

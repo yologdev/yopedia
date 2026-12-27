@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { listAgents, registerAgent, getAgent, agentIdFor } from "@/lib/agents";
 import { getPrincipal } from "@/lib/auth";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import type { AgentProfile } from "@/lib/types";
 
@@ -93,10 +93,8 @@ export async function POST(req: Request) {
     await registerAgent(profile);
     return NextResponse.json({ agent: profile }, { status: 201 });
   } catch (err) {
-    const message = getErrorMessage(err);
-    // Surface validation errors from the lib layer as 400s
-    if (message.includes("Invalid agent ID") || message.includes("requires a non-empty")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }

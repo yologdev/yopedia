@@ -9,7 +9,7 @@ import {
 import type { UpdateAgentOptions } from "@/lib/agents";
 import { listReadableWikiPages } from "@/lib/wiki";
 import { getPrincipal } from "@/lib/auth";
-import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 interface RouteParams {
@@ -55,9 +55,8 @@ export async function GET(_req: Request, { params }: RouteParams) {
 
     return NextResponse.json({ agent: safeAgent });
   } catch (err) {
-    const message = getErrorMessage(err);
-    if (message.includes("Invalid agent ID")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
@@ -112,9 +111,8 @@ export async function DELETE(_req: Request, { params }: RouteParams) {
     if (err instanceof AgentOwnershipError) {
       return NextResponse.json({ error: err.message }, { status: 403 });
     }
-    const message = getErrorMessage(err);
-    if (message.includes("Invalid agent ID")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
@@ -203,15 +201,6 @@ export async function PUT(req: Request, { params }: RouteParams) {
     }
     if (err instanceof ClientInputError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
-    }
-    const message = getErrorMessage(err);
-    if (
-      message.includes("Invalid agent ID") ||
-      message.includes("must be a non-empty string") ||
-      message.includes("must be a vault you own")
-    ) {
-      // Caller-input validation failures (incl. a bad `defaultVault`) are 400s.
-      return NextResponse.json({ error: message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }

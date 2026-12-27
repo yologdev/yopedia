@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+import { ClientInputError } from "@/lib/errors";
 
 // ---------------------------------------------------------------------------
 // Mock the agents library — we only test the route's validation and wiring.
@@ -358,7 +359,7 @@ describe("POST /api/agents/seed", () => {
 
   describe("error handling", () => {
     it("surfaces lib validation errors as 400", async () => {
-      mockedSeedAgent.mockRejectedValue(new Error("Invalid agent ID: !!!"));
+      mockedSeedAgent.mockRejectedValue(new ClientInputError("Invalid agent ID: !!!"));
       const body = validBody();
       const res = await POST(makeRequest(body));
       expect(res.status).toBe(400);
