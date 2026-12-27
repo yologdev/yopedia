@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { seedAgent, assertCanMutateAgent, AgentOwnershipError, agentIdFor } from "@/lib/agents";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
-import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 import { MAX_CONTENT_LENGTH, MAX_AGENT_NAME_LENGTH, MAX_AGENT_DESCRIPTION_LENGTH } from "@/lib/constants";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
@@ -150,14 +150,6 @@ export async function POST(req: Request) {
     }
     if (err instanceof ClientInputError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
-    }
-    const message = getErrorMessage(err);
-    // Surface validation errors from the lib layer as 400s
-    if (
-      message.includes("Invalid agent ID") ||
-      message.includes("requires a non-empty")
-    ) {
-      return NextResponse.json({ error: message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }

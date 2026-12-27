@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
+import { ClientInputError } from "@/lib/errors";
 
 // ---------------------------------------------------------------------------
 // Mock the agents library. AgentOwnershipError is a real class so the route's
@@ -94,7 +95,7 @@ describe("PUT /api/agents/[id] — ownership", () => {
   });
 
   it("returns 400 (not 500) for an invalid defaultVault", async () => {
-    mockedUpdate.mockRejectedValue(new Error("defaultVault must be a vault you own"));
+    mockedUpdate.mockRejectedValue(new ClientInputError("defaultVault must be a vault you own"));
     const res = await PUT(putReq({ defaultVault: "bob--x" }), { params });
     expect(res.status).toBe(400);
   });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ClientInputError } from "@/lib/errors";
 import { verifyAgentToken, getAgent } from "@/lib/agents";
 import { getServicePrincipal } from "@/lib/auth";
 import { publishToCommons, PublishError } from "@/lib/publish";
@@ -51,7 +52,7 @@ export async function POST(req: Request, { params }: RouteParams) {
       try {
         agentRecord = await getAgent(id);
       } catch (err) {
-        if (err instanceof Error && err.message.includes("Invalid agent ID")) {
+        if (err instanceof ClientInputError) {
           agentRecord = null;
         } else {
           throw err;

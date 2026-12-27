@@ -665,7 +665,7 @@ export async function updateAgent(
         !existing.owner ||
         !vaultOwnedBy(options.defaultVault, existing.owner)
       ) {
-        throw new Error("defaultVault must be a vault you own");
+        throw new ClientInputError("defaultVault must be a vault you own");
       }
       existing.defaultVault = options.defaultVault;
     }
