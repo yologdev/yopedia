@@ -11,7 +11,7 @@
 import { getStorage } from "./storage";
 import { getDataDir } from "./paths";
 import { withFileLock } from "./lock";
-import { isEnoent } from "./errors";
+import { isEnoent, ClientInputError } from "./errors";
 import { isAgentHandle } from "./agent-handle";
 import { logger } from "./logger";
 import type { TalkThread, TalkComment } from "./types";
@@ -146,13 +146,13 @@ export async function createThread(
   body: string,
 ): Promise<TalkThread> {
   if (!title || !title.trim()) {
-    throw new Error("title must be a non-empty string");
+    throw new ClientInputError("title must be a non-empty string");
   }
   if (!author || !author.trim()) {
-    throw new Error("author must be a non-empty string");
+    throw new ClientInputError("author must be a non-empty string");
   }
   if (!body || !body.trim()) {
-    throw new Error("body must be a non-empty string");
+    throw new ClientInputError("body must be a non-empty string");
   }
   return withFileLock(`discuss:${pageSlug}`, async () => {
     const threads = await readDiscussFile(pageSlug);
@@ -257,10 +257,10 @@ export async function addComment(
   parentId?: string,
 ): Promise<TalkComment> {
   if (!author || !author.trim()) {
-    throw new Error("author must be a non-empty string");
+    throw new ClientInputError("author must be a non-empty string");
   }
   if (!body || !body.trim()) {
-    throw new Error("body must be a non-empty string");
+    throw new ClientInputError("body must be a non-empty string");
   }
   return withFileLock(`discuss:${pageSlug}`, async () => {
     const threads = await readDiscussFile(pageSlug);
