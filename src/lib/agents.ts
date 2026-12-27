@@ -63,7 +63,7 @@ function agentRelPath(filename: string): string {
 /** Validate an agent ID. Throws if invalid. */
 function validateAgentId(id: string): void {
   if (!id || !AGENT_ID_RE.test(id)) {
-    throw new Error(
+    throw new ClientInputError(
       `Invalid agent ID "${id}": must match /^[a-z0-9][a-z0-9-]*$/`,
     );
   }
@@ -73,10 +73,10 @@ function validateAgentId(id: string): void {
 function validateProfile(profile: AgentProfile): void {
   validateAgentId(profile.id);
   if (!profile.name || typeof profile.name !== "string") {
-    throw new Error("Agent profile requires a non-empty 'name'");
+    throw new ClientInputError("Agent profile requires a non-empty 'name'");
   }
   if (!profile.description || typeof profile.description !== "string") {
-    throw new Error("Agent profile requires a non-empty 'description'");
+    throw new ClientInputError("Agent profile requires a non-empty 'description'");
   }
 }
 
@@ -629,7 +629,7 @@ export async function updateAgent(
   // Apply scalar updates
   if (options.name !== undefined) {
     if (typeof options.name !== "string" || options.name.trim().length === 0) {
-      throw new Error("Agent name must be a non-empty string");
+      throw new ClientInputError("Agent name must be a non-empty string");
     }
     if (options.name.length > MAX_AGENT_NAME_LENGTH) {
       throw new ClientInputError(
@@ -643,7 +643,7 @@ export async function updateAgent(
       typeof options.description !== "string" ||
       options.description.trim().length === 0
     ) {
-      throw new Error("Agent description must be a non-empty string");
+      throw new ClientInputError("Agent description must be a non-empty string");
     }
     if (options.description.length > MAX_AGENT_DESCRIPTION_LENGTH) {
       throw new ClientInputError(
@@ -821,7 +821,7 @@ export interface SeedAgentOptions {
 export async function seedAgent(options: SeedAgentOptions): Promise<AgentProfile> {
   validateAgentId(options.id);
   if (!options.name || typeof options.name !== "string") {
-    throw new Error("seedAgent requires a non-empty 'name'");
+    throw new ClientInputError("seedAgent requires a non-empty 'name'");
   }
   if (options.name.length > MAX_AGENT_NAME_LENGTH) {
     throw new ClientInputError(
@@ -829,7 +829,7 @@ export async function seedAgent(options: SeedAgentOptions): Promise<AgentProfile
     );
   }
   if (!options.description || typeof options.description !== "string") {
-    throw new Error("seedAgent requires a non-empty 'description'");
+    throw new ClientInputError("seedAgent requires a non-empty 'description'");
   }
   if (options.description.length > MAX_AGENT_DESCRIPTION_LENGTH) {
     throw new ClientInputError(

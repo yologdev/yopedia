@@ -3,7 +3,7 @@ import type { WikiPage, IndexEntry } from "./types";
 import { withFileLock } from "./lock";
 import { logger } from "./logger";
 import { saveRevision } from "./revisions";
-import { isEnoent } from "./errors";
+import { isEnoent, ClientInputError } from "./errors";
 import { getStorage } from "./storage";
 import {
   getWikiDir as _getWikiDir,
@@ -91,7 +91,7 @@ export function validateTenant(tenant: string): void {
     // any whitespace or control char would make a malformed/ambiguous key
     /[\s\x00-\x1f]/.test(tenant)
   ) {
-    throw new Error(`Invalid tenant: ${JSON.stringify(tenant)}`);
+    throw new ClientInputError(`Invalid tenant: ${JSON.stringify(tenant)}`);
   }
 }
 
@@ -180,19 +180,19 @@ const SAFE_SLUG_RE = new RegExp(
  */
 export function validateSlug(slug: string): void {
   if (typeof slug !== "string" || slug.trim().length === 0) {
-    throw new Error("Invalid slug: must be a non-empty string");
+    throw new ClientInputError("Invalid slug: must be a non-empty string");
   }
   if (slug.includes("\0")) {
-    throw new Error("Invalid slug: must not contain null bytes");
+    throw new ClientInputError("Invalid slug: must not contain null bytes");
   }
   if (slug.includes("/") || slug.includes("\\")) {
-    throw new Error("Invalid slug: must not contain path separators");
+    throw new ClientInputError("Invalid slug: must not contain path separators");
   }
   if (slug.includes("..")) {
-    throw new Error("Invalid slug: must not contain path traversal (..)")
+    throw new ClientInputError("Invalid slug: must not contain path traversal (..)")
   }
   if (!SAFE_SLUG_RE.test(slug)) {
-    throw new Error(
+    throw new ClientInputError(
       `Invalid slug: "${slug}" does not match the safe pattern (lowercase alphanumeric and hyphens, cannot start or end with hyphen)`,
     );
   }
