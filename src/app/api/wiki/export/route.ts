@@ -7,25 +7,37 @@ import { getPrincipal } from "@/lib/auth";
 import { expandMineScope, resolveScope } from "@/lib/search";
 import { convertToObsidianLinks, normalizeVaultAssetPaths } from "@/lib/export";
 import { MAX_EXPORT_PAGES } from "@/lib/constants";
+import { tryParseFrontmatter } from "@/lib/frontmatter";
+import {
+  transformToOkf,
+  serializeOkfFrontmatter,
+  buildOkfIndex,
+} from "@/lib/okf-export";
 
 /**
- * GET /api/wiki/export[?scope=mine|owner:<handle>]
+ * GET /api/wiki/export[?scope=mine|owner:<handle>][&format=okf]
  *
- * Returns an Obsidian-compatible **vault zip**. Unscoped → every readable page;
- * scoped → just that silo's pages ("download my vault" from a /u/<handle>).
- * Each page is a markdown file with internal links converted to wikilinks
- * (`[[slug|Title]]`); YAML frontmatter is preserved (Obsidian reads it). Binary
- * **assets** (images) are included under `assets/<slug>/…` and image paths are
- * normalized so they resolve in the vault. Scoped reads are readability-gated:
- * the scope only narrows the already-readable set, so it can't export another
- * user's private pages.
+ * Returns a **vault zip**. Without `format`, the zip is Obsidian-compatible
+ * (wikilinks, preserved frontmatter). With `format=okf`, each page's
+ * frontmatter is transformed to OKF v0.3 (structured YAML sources, lifecycle
+ * fields, `x-yopedia-*` extensions) and the bundle includes an OKF `index.md`
+ * with `okf_version: "0.3"`.
+ *
+ * Unscoped → every readable page; scoped → just that silo's pages ("download
+ * my vault" from a /u/<handle>). Binary **assets** (images) are included under
+ * `assets/<slug>/…`. Scoped reads are readability-gated: the scope only
+ * narrows the already-readable set, so it can't export another user's private
+ * pages.
  *
  * Uses fflate (pure JS) so this runs on Cloudflare Workers as well as Node.
  */
 export async function GET(req: NextRequest) {
   try {
     const principal = await getPrincipal();
-    const scopeParam = new URL(req.url).searchParams.get("scope") || undefined;
+    const url = new URL(req.url);
+    const scopeParam = url.searchParams.get("scope") || undefined;
+    const format = url.searchParams.get("format") || undefined;
+    const isOkf = format === "okf";
     const expanded = expandMineScope(scopeParam, principal);
 
     let pages = await listReadableWikiPages(principal);
@@ -61,7 +73,22 @@ export async function GET(req: NextRequest) {
       const page = await readWikiPage(entry.slug);
       if (!page) continue;
 
-      const md = normalizeVaultAssetPaths(convertToObsidianLinks(page.content));
+      let md: string;
+      if (isOkf) {
+        // Parse frontmatter, transform to OKF, re-serialize with OKF YAML.
+        const parsed = tryParseFrontmatter(page.content, entry.slug, "export");
+        if (parsed) {
+          const okfData = transformToOkf(parsed.data, entry);
+          md = serializeOkfFrontmatter(okfData, parsed.body);
+        } else {
+          // Frontmatter unparseable — export with a minimal OKF header.
+          const okfData = transformToOkf({}, entry);
+          md = serializeOkfFrontmatter(okfData, page.content);
+        }
+      } else {
+        md = normalizeVaultAssetPaths(convertToObsidianLinks(page.content));
+      }
+
       files[`${entry.slug}.md`] = strToU8(md);
 
       // Bundle the page's binary assets (images) so the vault is self-contained.
@@ -84,14 +111,17 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // Rebuild index.md from the exported pages only (never list pages the
-    // caller can't read or that fall outside the scope).
-    const indexLines = pages.map(
-      (p) => `- [${p.title}](${p.slug}.md) — ${p.summary}`,
-    );
-    files["index.md"] = strToU8(
-      convertToObsidianLinks(`# Wiki Index\n\n${indexLines.join("\n")}\n`),
-    );
+    // Build the index.md for the bundle.
+    if (isOkf) {
+      files["index.md"] = strToU8(buildOkfIndex(pages, vaultName));
+    } else {
+      const indexLines = pages.map(
+        (p) => `- [${p.title}](${p.slug}.md) — ${p.summary}`,
+      );
+      files["index.md"] = strToU8(
+        convertToObsidianLinks(`# Wiki Index\n\n${indexLines.join("\n")}\n`),
+      );
+    }
 
     const zipped = zipSync(files, { level: 9 });
 
@@ -99,14 +129,15 @@ export async function GET(req: NextRequest) {
     // NEVER interpolate it raw into the header — a `"` would break the quoted
     // filename. Sanitize to an ASCII-safe token for `filename=` and add an
     // RFC 5987 `filename*` (percent-encoded) so unicode handles still display.
-    const fileBase = `${vaultName}-vault.zip`;
+    const suffix = isOkf ? "okf" : "vault";
+    const fileBase = `${vaultName}-${suffix}.zip`;
     const asciiName =
       `${vaultName.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "")}` ||
       "yopedia";
     return new Response(zipped.buffer as ArrayBuffer, {
       headers: {
         "Content-Type": "application/zip",
-        "Content-Disposition": `attachment; filename="${asciiName}-vault.zip"; filename*=UTF-8''${encodeURIComponent(fileBase)}`,
+        "Content-Disposition": `attachment; filename="${asciiName}-${suffix}.zip"; filename*=UTF-8''${encodeURIComponent(fileBase)}`,
       },
     });
   } catch (err) {
