@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAgentToken, addAgentLearningPage, getAgent } from "@/lib/agents";
 import { getServicePrincipal } from "@/lib/auth";
+import { ClientInputError } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import {
   ingestUrl,
@@ -104,7 +105,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         // A malformed id is "not a user" (404). A real storage error must
         // surface as 500 — never masquerade as "not registered", which would
         // make an outage look like nobody who mentioned us is a yopedia user.
-        if (err instanceof Error && err.message.includes("Invalid agent ID")) {
+        if (err instanceof ClientInputError) {
           agentRecord = null;
         } else {
           throw err;
@@ -129,7 +130,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         try {
           agentRecord = await getAgent(id);
         } catch (err) {
-          if (err instanceof Error && err.message.includes("Invalid agent ID")) {
+          if (err instanceof ClientInputError) {
             agentRecord = null;
           } else {
             throw err;
@@ -195,7 +196,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         try {
           agentRecord = await getAgent(id);
         } catch (err) {
-          if (err instanceof Error && err.message.includes("Invalid agent ID")) {
+          if (err instanceof ClientInputError) {
             agentRecord = null;
           } else {
             throw err;
@@ -265,7 +266,7 @@ export async function POST(req: Request, { params }: RouteParams) {
         try {
           agentRecord = await getAgent(id);
         } catch (err) {
-          if (err instanceof Error && err.message.includes("Invalid agent ID")) {
+          if (err instanceof ClientInputError) {
             agentRecord = null;
           } else {
             throw err;
