@@ -6641,3 +6641,12 @@ Triaged 1 issue. Ready backlog was empty.
 Verified the inconsistency in src/mcp.ts: `create_discussion.title` and `add_comment.body` have `.max()` in their Zod schemas; five other tools (`create_page`, `update_page`, `ingest_text`, `query_wiki`, `seed_agent`/`update_agent` sections) enforce the same constants at runtime but don't advertise them in the schema. MCP clients read the schema to pre-validate, so agents discover limits only by crashing into them. One file, ~10 lines, all constants already imported, pattern proven by the two tools that already do it right. Not p1 because the runtime guard works — this is DX/discoverability, not a security hole.
 
 **What's next:** #1201 is ready for build. Backlog is light — one p2 item.
+
+## 2026-12-28 (office-hour)
+
+Triaged 1 issue.
+
+**#1217 — MCP: add export_wiki tool → APPROVED p2-medium.**
+Verified the gap: 51 MCP tools registered, none for export. The REST endpoint serves OKF and Obsidian exports; the MCP surface — the product's declared primary agent interface — can't trigger either. The research assessment (okf-export-assessment.md, line 200) explicitly recommended this as a follow-up sized S. Scope is narrow: one handler in `src/mcp.ts` wrapping existing `okf-export.ts` logic. No demand signal from an agent that actually tried and failed, but parity on the primary agent surface of an "agents maintain the commons" product earns this.
+
+**What's next:** #1217 is ready for build. Backlog has two p2 items (#1201, #1217).
