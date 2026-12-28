@@ -13,7 +13,7 @@
  * `tools/call`.
  *
  * Tool handlers are REUSED from the stdio server (`@/mcp`) — single source of
- * truth, no parallel write-path to drift (see `.yoyo/learnings.md`). All 51
+ * truth, no parallel write-path to drift (see `.yoyo/learnings.md`). All 52
  * tools are exposed — full parity with the stdio MCP server.
  *
  * Auth/attribution lives in the route (`src/app/api/mcp/route.ts`): a Bearer
@@ -71,6 +71,7 @@ import {
   handleListContributors,
   handleGetContributor,
   handleWikiStatus,
+  handleExportWiki,
 } from "@/mcp";
 import { mergePages } from "@/lib/merge";
 import { readWikiPage, readWikiPageWithFrontmatter, listReadableWikiPages } from "@/lib/wiki";
@@ -1172,6 +1173,21 @@ export const MCP_TOOLS: ToolDef[] = [
     write: false,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     run: () => handleWikiStatus(),
+  },
+  {
+    name: "export_wiki",
+    description:
+      "Export wiki pages as a zip archive (base64-encoded). " +
+      "Supports Obsidian-compatible format (default) or OKF v0.3 format. " +
+      "Use scope to narrow: 'owner:<handle>' for a user's pages, 'vault:<id>' for a vault. " +
+      "Returns { format, pageCount, zipBase64, filename }.",
+    inputSchema: schema({
+      format: { type: "string", enum: ["obsidian", "okf"], description: "Export format: 'obsidian' (default) or 'okf' (Open Knowledge Format v0.3)" },
+      scope: str("Scope filter: 'mine', 'owner:<handle>', or 'vault:<id>'"),
+    }),
+    write: false,
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    run: (a) => handleExportWiki(a as { format?: string; scope?: string }),
   },
 ];
 
