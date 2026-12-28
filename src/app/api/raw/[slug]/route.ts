@@ -3,7 +3,6 @@ import { decodeSlug } from "@/lib/slugify";
 import { readRawSource, readRawSourceById } from "@/lib/wiki";
 import { getPrincipal } from "@/lib/auth";
 import { canReadSlug } from "@/lib/authz";
-import { getErrorMessage } from "@/lib/errors";
 
 /**
  * GET /api/raw/[slug][?source=<rawId>]
@@ -37,10 +36,9 @@ export async function GET(
         "Content-Disposition": `inline; filename="${source.filename}"`,
       },
     });
-  } catch (err) {
-    const message = getErrorMessage(err);
+  } catch {
     // Both "invalid slug" and "not found" collapse to 404 from the
     // caller's perspective — neither reveals whether a file exists.
-    return NextResponse.json({ error: message }, { status: 404 });
+    return NextResponse.json({ error: "not found" }, { status: 404 });
   }
 }
