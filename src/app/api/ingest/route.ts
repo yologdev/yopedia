@@ -8,16 +8,10 @@ import { enqueueOrInline } from "@/lib/ingest-async";
 import { stageText } from "@/lib/ingest-staging";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { MAX_CONTENT_LENGTH } from "@/lib/constants";
+import { MAX_CONTENT_LENGTH, MAX_INLINE_CONTENT_CHARS } from "@/lib/constants";
 import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { addToVault, vaultOwnedBy } from "@/lib/vault";
-
-/** Pasted text larger than this is staged to R2 rather than carried inline in
- *  the queue message (Cloudflare Queues cap a message at 128 KB). 96000 chars
- *  leaves headroom under the cap for the task envelope and multibyte (UTF-8)
- *  characters — this repo is CJK-heavy, so don't raise it toward 128k blindly. */
-const MAX_INLINE_CONTENT_CHARS = 96000;
 
 export async function POST(request: NextRequest) {
   try {
