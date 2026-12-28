@@ -54,6 +54,7 @@
  *   maintenance_scan   — Scan the wiki for maintenance tasks (read-only health check)
  *   activity_trail     — View recent wiki activity (ingests, re-ingests, edits) with actor attribution
  *   wiki_status        — Get commons health stats and provider info (read-only dashboard)
+ *   export_wiki        — Export wiki pages as a zip (Obsidian or OKF format)
  *
  * Usage:
  *   pnpm mcp          # starts the stdio server
@@ -83,15 +84,15 @@ import { extractSummary, ingest, ingestUrl, ingestImage, ingestPdf, ingestXMenti
 import { query, saveAnswerToWiki, type QueryFormat } from "./lib/query";
 import { listQueries, type QueryHistoryEntry } from "./lib/query-history";
 import { isUrl } from "./lib/fetch";
-import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH, MAX_QUESTION_LENGTH, REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT } from "./lib/constants";
-import { ClientInputError, safeErrorMessage } from "./lib/errors";
+import { MAX_BATCH_URLS, MAX_CONTENT_LENGTH, MAX_COMMENT_LENGTH, MAX_THREAD_TITLE_LENGTH, MAX_QUESTION_LENGTH, REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT, MAX_EXPORT_PAGES } from "./lib/constants";
+import { ClientInputError, safeErrorMessage, isEnoent } from "./lib/errors";
 import { patchMetadata, type PatchMetadataResult } from "./lib/patch-metadata";
 import { getAgent, listAgents, updateAgent, deleteAgent, seedAgent, resolveAgentPages, extractPageMeta } from "./lib/agents";
 import { listContributors, buildContributorProfile } from "./lib/contributors";
 import type { SeedAgentSection, UpdateAgentOptions, PageEntry } from "./lib/agents";
 import type { AgentProfile, ContributorProfile, IngestResult, QueryResult, LintResult, LintIssue } from "./lib/types";
 import type { DeletePageResult } from "./lib/lifecycle";
-import { resolveScope, type ContentSearchResult } from "./lib/search";
+import { resolveScope, expandMineScope, type ContentSearchResult } from "./lib/search";
 import { lint, ALL_CHECK_TYPES } from "./lib/lint";
 import { fixLintIssue, type FixResult } from "./lib/lint-fix";
 import { listThreads, getThread, createThread, resolveThread, addComment } from "./lib/talk";
@@ -109,6 +110,12 @@ import { mergePages, type MergePagesResult } from "./lib/merge";
 import { scanForMaintenance } from "./lib/maintenance";
 import { getTrail, type TrailEvent } from "./lib/trail";
 import { publishToCommons } from "./lib/publish";
+import { convertToObsidianLinks, normalizeVaultAssetPaths } from "./lib/export";
+import { transformToOkf, serializeOkfFrontmatter, buildOkfIndex } from "./lib/okf-export";
+import { tryParseFrontmatter } from "./lib/frontmatter";
+import { zipSync, strToU8 } from "fflate";
+import { getStorage } from "./lib/storage";
+import { rawRelPath } from "./lib/wiki";
 import { logger } from "./lib/logger";
 import { getCommonsStats, type CommonsStats } from "./lib/commons-stats";
 import { getProviderInfo } from "./lib/llm";
@@ -1957,6 +1964,119 @@ Agents can register with \`seed_agent\` and retrieve their full context (identit
 - Every page should link to at least one other page to avoid orphans.
 - Include an \`author\` field on writes so contributions are properly attributed.
 - Include an \`owner\` field on writes to assign page ownership — required for the "Mine" view, private visibility, and the tenant model.`;
+
+// ---------------------------------------------------------------------------
+// Export handler — wraps the existing export logic for MCP
+// ---------------------------------------------------------------------------
+
+export interface ExportWikiResult {
+  format: "obsidian" | "okf";
+  pageCount: number;
+  /** Base64-encoded zip archive. */
+  zipBase64: string;
+  filename: string;
+}
+
+export async function handleExportWiki(args: {
+  format?: string;
+  scope?: string;
+}): Promise<ExportWikiResult> {
+  const format = args.format === "okf" ? "okf" : "obsidian";
+  const isOkf = format === "okf";
+  const scopeParam = args.scope || undefined;
+
+  // MCP is unauthenticated — pass null principal (public commons only).
+  const expanded = expandMineScope(scopeParam, null);
+
+  let pages = await listReadableWikiPages(null);
+  let vaultName = "yopedia";
+  if (expanded) {
+    const resolved = await resolveScope(expanded);
+    const scopeSet = new Set(resolved?.slugs ?? []);
+    pages = pages.filter((p) => scopeSet.has(p.slug));
+    const ownerMatch = expanded.match(/^owner:(.+)$/);
+    if (ownerMatch) vaultName = ownerMatch[1].trim() || vaultName;
+  }
+
+  if (pages.length > MAX_EXPORT_PAGES) {
+    throw new ClientInputError(
+      `Export contains ${pages.length} pages, exceeding the ${MAX_EXPORT_PAGES}-page limit. ` +
+      `Narrow with scope (e.g. scope: "owner:<handle>").`,
+    );
+  }
+
+  if (pages.length === 0) {
+    throw new ClientInputError("No wiki pages to export");
+  }
+
+  const storage = getStorage();
+  const files: Record<string, Uint8Array> = {};
+
+  for (const entry of pages) {
+    const page = await readWikiPage(entry.slug);
+    if (!page) continue;
+
+    let md: string;
+    if (isOkf) {
+      const parsed = tryParseFrontmatter(page.content, entry.slug, "export");
+      if (parsed) {
+        const okfData = transformToOkf(parsed.data, entry);
+        md = serializeOkfFrontmatter(okfData, parsed.body);
+      } else {
+        const okfData = transformToOkf({}, entry);
+        md = serializeOkfFrontmatter(okfData, page.content);
+      }
+    } else {
+      md = normalizeVaultAssetPaths(convertToObsidianLinks(page.content));
+    }
+
+    files[`${entry.slug}.md`] = strToU8(md);
+
+    // Bundle binary assets (images) so the vault is self-contained.
+    let assetFiles: Awaited<ReturnType<typeof storage.listFiles>> = [];
+    try {
+      assetFiles = await storage.listFiles(rawRelPath(`assets/${entry.slug}`));
+    } catch (e) {
+      if (!isEnoent(e)) throw e;
+    }
+    for (const f of assetFiles) {
+      if (f.isDirectory) continue;
+      try {
+        const data = await storage.readAsset(
+          rawRelPath(`assets/${entry.slug}/${f.name}`),
+        );
+        files[`assets/${entry.slug}/${f.name}`] = new Uint8Array(data);
+      } catch {
+        // Skip unreadable assets — don't fail the whole export.
+      }
+    }
+  }
+
+  // Build the index.md for the bundle.
+  if (isOkf) {
+    files["index.md"] = strToU8(buildOkfIndex(pages, vaultName));
+  } else {
+    const indexLines = pages.map(
+      (p) => `- [${p.title}](${p.slug}.md) — ${p.summary}`,
+    );
+    files["index.md"] = strToU8(
+      convertToObsidianLinks(`# Wiki Index\n\n${indexLines.join("\n")}\n`),
+    );
+  }
+
+  const zipped = zipSync(files, { level: 9 });
+
+  const suffix = isOkf ? "okf" : "vault";
+  const asciiName =
+    `${vaultName.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "")}` ||
+    "yopedia";
+  const filename = `${asciiName}-${suffix}.zip`;
+
+  // Convert to base64 for MCP transport (can't send binary).
+  const zipBase64 = Buffer.from(zipped.buffer as ArrayBuffer).toString("base64");
+
+  return { format, pageCount: pages.length, zipBase64, filename };
+}
 
 export async function createMcpServer(): Promise<McpServer> {
   const server = new McpServer({
@@ -4223,6 +4343,51 @@ export async function createMcpServer(): Promise<McpServer> {
   }, async () => {
     try {
       const result = await handleWikiStatus();
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(result, null, 2),
+          },
+        ],
+      };
+    } catch (err) {
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: safeErrorMessage(err),
+          },
+        ],
+        isError: true,
+      };
+    }
+  });
+
+  // export_wiki — Export wiki pages as a zip (Obsidian or OKF format)
+  server.registerTool("export_wiki", {
+    description:
+      "Export wiki pages as a zip archive (base64-encoded). " +
+      "Supports Obsidian-compatible format (default) or OKF v0.3 format. " +
+      "Use scope to narrow: 'owner:<handle>' for a user's pages, 'vault:<id>' for a vault. " +
+      "Returns { format, pageCount, zipBase64, filename }.",
+    inputSchema: {
+      format: z.enum(["obsidian", "okf"]).optional().describe(
+        "Export format: 'obsidian' (default) or 'okf' (Open Knowledge Format v0.3)",
+      ),
+      scope: z.string().optional().describe(
+        "Scope filter: 'mine', 'owner:<handle>', or 'vault:<id>'",
+      ),
+    },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+  }, async (args: { format?: string; scope?: string }) => {
+    try {
+      const result = await handleExportWiki(args);
       return {
         content: [
           {
