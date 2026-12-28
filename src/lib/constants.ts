@@ -37,6 +37,14 @@ export const MAX_PDF_SIZE = 20 * 1024 * 1024;
 /** Maximum extracted text content length passed downstream (100 K chars). */
 export const MAX_CONTENT_LENGTH = 100_000;
 
+/**
+ * Pasted/submitted text larger than this is staged to R2 rather than carried
+ * inline in the queue message. Cloudflare Queues cap a message at 128 KB;
+ * 96 000 chars leaves headroom for the task envelope and multibyte (UTF-8)
+ * characters — this repo is CJK-heavy, so don't raise it toward 128 K blindly.
+ */
+export const MAX_INLINE_CONTENT_CHARS = 96_000;
+
 /** Maximum agent display name length (chars). */
 export const MAX_AGENT_NAME_LENGTH = 200;
 

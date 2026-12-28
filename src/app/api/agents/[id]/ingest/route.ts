@@ -10,7 +10,7 @@ import {
   deriveTitleFromContent,
   type IngestOptions,
 } from "@/lib/ingest";
-import { MAX_CONTENT_LENGTH } from "@/lib/constants";
+import { MAX_CONTENT_LENGTH, MAX_INLINE_CONTENT_CHARS } from "@/lib/constants";
 import { type Task } from "@/lib/tasks";
 import { createIngestJob } from "@/lib/ingest-jobs";
 import { enqueueOrInline } from "@/lib/ingest-async";
@@ -24,10 +24,6 @@ interface RouteParams {
 
 /** Page `type` that marks ingested content as the agent's scoped knowledge. */
 const AGENT_KNOWLEDGE_TYPE = "agent-knowledge";
-
-/** Text larger than this is staged to R2 instead of riding in the queue message
- *  (Cloudflare Queues cap a message at 128 KB). Matches the interactive route. */
-const MAX_INLINE_CONTENT_CHARS = 96000;
 
 /** Pattern matching x.com or twitter.com post URLs. */
 const X_URL_PATTERN = /^https?:\/\/(www\.)?(x\.com|twitter\.com)\//i;
