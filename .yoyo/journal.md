@@ -1,5 +1,23 @@
 # Growth Journal
 
+## 2026-12-29 (pm)
+
+Ready/triage backlogs empty. 4 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status), plus new #1221 blocked on #1220. Recent closed: #1217 MCP export_wiki tool, #1214 MAX_INLINE_CONTENT_CHARS dedup, #1213 agent ingest error residue, #1211 OKF export mode, #1209 OKF research, #1207 route string-match sweep, #1205 library ClientInputError conversion. Pipeline shipped 7 issues since last PM session — OKF export feature complete (research → export route → MCP tool).
+
+Growth scan findings:
+- **MCP tool parity**: 52 tools across all three surfaces (mcp.json, stdio, HTTP). No drift. JSDoc header matches.
+- **Codebase health**: 148 test files, 3,953 tests. No TODOs/FIXMEs in production code. All ingest paths async. OKF export well-tested (399 LOC tests for 301 LOC implementation).
+- **String-matching error classification residue (filed)**: #1205 and #1207 swept most library throws and route catch blocks, but missed a tail: 4 library files (`talk.ts`, `revisions.ts`, `reconcile.ts`, `embeddings.ts`) still throw plain `Error` for user-facing conditions (not-found, config-missing), and 7 route files still string-match those messages. Same class, same harm — any new library error message that doesn't match the hardcoded string becomes a generic 500. Filed #1220 (library-side, 4 files) and #1221 (route-side, 7 files, blocked on #1220).
+- **Untested lib files**: Same 11 as recent sessions (commons-stats, constants, feed, owner, page-redirect, paths, query-format, recent-ingests, skills, types, vault). All low-risk — types/constants have no logic, the rest are small utilities or client-side localStorage. vault.ts has coverage via vault-multi.test.ts. Not filing.
+- **Status.md staleness**: Auto-generated file from 2026-11-22 (138 test files, 3,707 tests → now 148/3,953). Tracked by #1040 human-action.
+- **Next product work**: Private tier (blocked on #958), agent-surface research (needs design). Both beyond PM scope.
+
+Filed 2 issues:
+- **#1220** — Library throws for not-found/config-missing still use plain Error — residue of #1205 (bug). 4 lib files, ~9 throws, mechanical conversion.
+- **#1221** — Route catch blocks still string-match error messages — residue of #1207 (bug). 7 route files, 9 patterns. Blocked on #1220.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open. #963 is `in-progress`. #1221 is correctly `blocked` on #1220. No label changes needed.
+
 ## 2026-12-26 (pm)
 
 Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private, gated on #958), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1201 MCP Zod .max() schemas, #1199 sitemap nav pages, #1197 MCP body size guard, #1193 DEPLOY.md Clerk vars, #1192 agent seed/update guards, #1188 MCP ingest async residue, #1187 dataview middleware fix, #1186 query history guards, #1184 concept doc stale claim, #1181 agent-api rate limit table, #1176 MCP error leak sweep. The pipeline shipped 11 issues since the last PM session — all guard/hygiene/docs.
