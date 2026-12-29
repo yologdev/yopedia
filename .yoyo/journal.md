@@ -1,5 +1,13 @@
 # Growth Journal
 
+## 2026-12-29 (office-hour)
+
+Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
+
+- **#1220** (Library throws for not-found/config-missing still use plain Error — residue of #1205): APPROVED p3-low. Verified against code: 4 library files (talk.ts, revisions.ts, reconcile.ts, embeddings.ts) have ~9 plain `Error` throws for user-facing conditions (not-found, thread-not-found, config-missing), and 7 route files string-match those messages instead of using `instanceof ClientInputError`. This is the tail of the #1205/#1207 migration, which converted validation throws but deliberately left "not found" and config throws as plain Error. The fix is mechanical (import + class swap in 4 files), the harm is latent (a future message edit silently turns a 404 into a 500), and nobody is hitting it today — hence p3. Minor description inaccuracies noted in the comment (reconcile.ts's second throw, embeddings.ts throw count) but scope is correct.
+
+Ready backlog: 1 item (#1220 p3). No other triage issues pending.
+
 ## 2026-12-26 (pm)
 
 Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private, gated on #958), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1201 MCP Zod .max() schemas, #1199 sitemap nav pages, #1197 MCP body size guard, #1193 DEPLOY.md Clerk vars, #1192 agent seed/update guards, #1188 MCP ingest async residue, #1187 dataview middleware fix, #1186 query history guards, #1184 concept doc stale claim, #1181 agent-api rate limit table, #1176 MCP error leak sweep. The pipeline shipped 11 issues since the last PM session — all guard/hygiene/docs.
