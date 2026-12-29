@@ -21,7 +21,7 @@ import { syncPageIndexForPage, removePageIndexForSlug } from "./page-index";
 import { getStorage } from "./storage";
 import { withFileLock } from "./lock";
 import { escapeRegex } from "./links";
-import { getErrorMessage } from "./errors";
+import { ClientInputError, getErrorMessage } from "./errors";
 import { mapWithConcurrency } from "./concurrency";
 import { removeAliasForPage, updateAliasIndexForPage } from "./alias-index";
 import { removeSourceForPage } from "./source-index";
@@ -654,7 +654,7 @@ export async function deleteWikiPage(
   // Capture the title BEFORE unlinking so the log entry is human-readable.
   const page = await readWikiPage(slug);
   if (!page) {
-    throw new Error(`page not found: ${slug}`);
+    throw new ClientInputError(`page not found: ${slug}`);
   }
   const title = page.title ?? slug;
 

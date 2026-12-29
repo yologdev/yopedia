@@ -4,7 +4,7 @@ import { addComment } from "@/lib/talk";
 import { getPrincipal } from "@/lib/auth";
 import { canReadSlug } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 import { MAX_COMMENT_LENGTH } from "@/lib/constants";
 import { logger } from "@/lib/logger";
 
@@ -99,16 +99,18 @@ export async function POST(req: Request, { params }: RouteParams) {
     );
     return NextResponse.json({ comment }, { status: 201 });
   } catch (err) {
-    const message = getErrorMessage(err);
-    // addComment throws if thread index is out of bounds
-    if (message.includes("not found")) {
-      return NextResponse.json({ error: message }, { status: 404 });
+    if (err instanceof ClientInputError) {
+      // addComment throws ClientInputError if thread index is out of bounds
+      if (err.message.includes("not found")) {
+        return NextResponse.json({ error: err.message }, { status: 404 });
+      }
+      // addComment throws ClientInputError if thread is resolved or wontfix
+      if (err.message.includes("Cannot comment on a")) {
+        return NextResponse.json({ error: err.message }, { status: 409 });
+      }
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    // addComment throws if thread is resolved or wontfix
-    if (message.includes("Cannot comment on a")) {
-      return NextResponse.json({ error: message }, { status: 409 });
-    }
-    logger.error("discuss comment failed:", message);
+    logger.error("discuss comment failed:", safeErrorMessage(err));
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
