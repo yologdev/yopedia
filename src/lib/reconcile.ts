@@ -26,6 +26,7 @@ import { callLLM, hasLLMKey } from "./llm";
 import { INGEST_MAX_OUTPUT_TOKENS } from "./constants";
 import { getThread, addComment, resolveThread } from "./talk";
 import { logger } from "./logger";
+import { ClientInputError } from "./errors";
 
 /** Default acting agent when no per-user yoyo handle is supplied. */
 const DEFAULT_AGENT_AUTHOR = "yoyo";
@@ -92,10 +93,10 @@ export async function reconcileFromTalk(
   const author = opts.author?.trim() || DEFAULT_AGENT_AUTHOR;
 
   const page = await readWikiPageWithFrontmatter(slug);
-  if (!page) throw new Error(`reconcile: page "${slug}" not found`);
+  if (!page) throw new ClientInputError(`reconcile: page "${slug}" not found`);
 
   const thread = await getThread(slug, threadIndex);
-  if (!thread) throw new Error(`reconcile: thread ${threadIndex} not found on "${slug}"`);
+  if (!thread) throw new ClientInputError(`reconcile: thread ${threadIndex} not found on "${slug}"`);
 
   if (!hasLLMKey()) {
     logger.warn("reconcile", `no LLM configured — skipping reconcile of "${slug}"`);

@@ -12,6 +12,7 @@ import { EMBEDDING_PROVIDERS, isEmbeddingProvider, type EmbeddingProvider } from
 import { withFileLock } from "./lock";
 import { MAX_EMBED_CHARS } from "./constants";
 import { logger } from "./logger";
+import { ClientInputError } from "./errors";
 
 // ---------------------------------------------------------------------------
 // Embedding provider detection
@@ -562,7 +563,7 @@ export async function rebuildVectorStore(
 ): Promise<RebuildResult> {
   const modelName = getEmbeddingModelName();
   if (!modelName) {
-    throw new Error(
+    throw new ClientInputError(
       "No embedding provider configured. Set up OpenAI, Google, Ollama, or " +
         "Cloudflare Workers AI (bind AI for @cf/baai/bge-m3) in Settings.",
     );

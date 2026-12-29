@@ -266,13 +266,13 @@ export async function addComment(
     const threads = await readDiscussFile(pageSlug);
     const thread = threads[threadIndex];
     if (!thread) {
-      throw new Error(
+      throw new ClientInputError(
         `thread index ${threadIndex} not found for page "${pageSlug}"`,
       );
     }
 
     if (thread.status === "resolved" || thread.status === "wontfix") {
-      throw new Error(
+      throw new ClientInputError(
         `Cannot comment on a ${thread.status} thread — reopen it first.`,
       );
     }
@@ -311,7 +311,7 @@ export async function resolveThread(
     const threads = await readDiscussFile(pageSlug);
     const thread = threads[threadIndex];
     if (!thread) {
-      throw new Error(
+      throw new ClientInputError(
         `thread index ${threadIndex} not found for page "${pageSlug}"`,
       );
     }

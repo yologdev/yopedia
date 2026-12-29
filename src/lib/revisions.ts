@@ -1,6 +1,6 @@
 import { getWikiDir, wikiRelPath, validateSlug, tenantWikiRelPath } from "./wiki";
 import { getStorage } from "./storage";
-import { isEnoent } from "./errors";
+import { isEnoent, ClientInputError } from "./errors";
 import { logger } from "./logger";
 import { MAX_DIFF_LINES } from "./constants";
 
@@ -589,10 +589,10 @@ export async function diffRevisions(
   ]);
 
   if (contentA === null) {
-    throw new Error(`revision not found: ${tsA}`);
+    throw new ClientInputError(`revision not found: ${tsA}`);
   }
   if (contentB === null) {
-    throw new Error(`revision not found: ${tsB}`);
+    throw new ClientInputError(`revision not found: ${tsB}`);
   }
 
   return {
