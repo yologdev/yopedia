@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServicePrincipal } from "@/lib/auth";
 import { rebuildVectorStore } from "@/lib/embeddings";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -24,11 +24,10 @@ export async function POST(req: Request) {
     const result = await rebuildVectorStore();
     return NextResponse.json(result);
   } catch (err: unknown) {
-    const message = getErrorMessage(err, "Failed to rebuild vector store");
     // "No embedding provider configured" is a config problem → 400; else 500.
     logger.error("admin", "rebuild-embeddings failed:", err);
-    if (message.includes("No embedding provider")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json(
       { error: safeErrorMessage(err, "Failed to rebuild vector store") },

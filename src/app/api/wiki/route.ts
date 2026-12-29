@@ -12,7 +12,7 @@ import { extractSummary } from "@/lib/ingest";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { MAX_CONTENT_LENGTH } from "@/lib/constants";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 
 /**
  * GET /api/wiki
@@ -176,9 +176,8 @@ export async function POST(req: Request) {
     // `/u/<tenant>/<slug>` URL after creation (tenant-silos P2).
     return NextResponse.json({ ...result, owner: authorStr }, { status: 201 });
   } catch (err) {
-    const message = getErrorMessage(err);
-    if (message.toLowerCase().startsWith("invalid slug")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }

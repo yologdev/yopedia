@@ -68,10 +68,6 @@ export async function DELETE(
     if (err instanceof ClientInputError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
-    const message = getErrorMessage(err);
-    if (message.startsWith("page not found")) {
-      return NextResponse.json({ error: message }, { status: 404 });
-    }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }

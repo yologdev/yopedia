@@ -5,7 +5,7 @@ import { extractSummary } from "@/lib/ingest";
 import { serializeFrontmatter } from "@/lib/frontmatter";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadSlug, canWriteFrontmatter, canReadFrontmatter } from "@/lib/authz";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { REVISIONS_DEFAULT_LIMIT, REVISIONS_MAX_LIMIT } from "@/lib/constants";
 
@@ -71,9 +71,8 @@ export async function GET(req: Request, { params }: RouteParams) {
         const diff = await diffRevisions(slug, tsA, tsB, tenant);
         return NextResponse.json(diff);
       } catch (err) {
-        const msg = getErrorMessage(err);
-        if (msg.startsWith("revision not found")) {
-          return NextResponse.json({ error: msg }, { status: 404 });
+        if (err instanceof ClientInputError) {
+          return NextResponse.json({ error: err.message }, { status: 404 });
         }
         throw err;
       }
@@ -127,9 +126,8 @@ export async function GET(req: Request, { params }: RouteParams) {
     const { revisions, total } = await listRevisionsPage(slug, offset, limit, tenant);
     return NextResponse.json({ revisions, total });
   } catch (err) {
-    const message = getErrorMessage(err);
-    if (message.toLowerCase().startsWith("invalid slug")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
@@ -267,9 +265,8 @@ export async function POST(req: Request, { params }: RouteParams) {
 
     return NextResponse.json(result);
   } catch (err) {
-    const message = getErrorMessage(err);
-    if (message.toLowerCase().startsWith("invalid slug")) {
-      return NextResponse.json({ error: message }, { status: 400 });
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
     }
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }

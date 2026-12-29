@@ -8,6 +8,7 @@ vi.mock("@/lib/logger", () => ({
 
 import { getServicePrincipal } from "@/lib/auth";
 import { rebuildVectorStore } from "@/lib/embeddings";
+import { ClientInputError } from "@/lib/errors";
 
 const mockedGetService = vi.mocked(getServicePrincipal);
 const mockedRebuild = vi.mocked(rebuildVectorStore);
@@ -41,7 +42,7 @@ describe("POST /api/admin/rebuild-embeddings", () => {
   });
 
   it("maps a missing-provider error to 400", async () => {
-    mockedRebuild.mockRejectedValue(new Error("No embedding provider configured."));
+    mockedRebuild.mockRejectedValue(new ClientInputError("No embedding provider configured."));
     const res = await post();
     expect(res.status).toBe(400);
     expect(await res.json()).toMatchObject({ error: expect.stringMatching(/No embedding provider/) });

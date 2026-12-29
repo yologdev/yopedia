@@ -4,7 +4,7 @@ import { getThread, resolveThread } from "@/lib/talk";
 import { getPrincipal, getServicePrincipal } from "@/lib/auth";
 import { canReadSlug } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, getErrorMessage, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 type RouteParams = { params: Promise<{ slug: string; threadIndex: string }> };
@@ -159,12 +159,11 @@ export async function PATCH(req: Request, { params }: RouteParams) {
     const thread = await resolveThread(slug, idx, status);
     return NextResponse.json({ thread });
   } catch (err) {
-    const message = getErrorMessage(err);
-    // resolveThread throws if thread index is out of bounds
-    if (message.includes("not found")) {
-      return NextResponse.json({ error: message }, { status: 404 });
+    // resolveThread throws ClientInputError if thread index is out of bounds
+    if (err instanceof ClientInputError) {
+      return NextResponse.json({ error: err.message }, { status: 404 });
     }
-    logger.error("discuss resolve failed:", message);
+    logger.error("discuss resolve failed:", safeErrorMessage(err));
     return NextResponse.json({ error: safeErrorMessage(err) }, { status: 500 });
   }
 }
