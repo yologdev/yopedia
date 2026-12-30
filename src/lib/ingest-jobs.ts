@@ -7,7 +7,7 @@
  */
 
 import { getStorage } from "./storage";
-import { isEnoent } from "./errors";
+import { ClientInputError, isEnoent } from "./errors";
 import { logger } from "./logger";
 
 /** Default TTL for terminal ingest jobs before GC deletes the file (7 days). */
@@ -68,7 +68,7 @@ export interface IngestJob {
 /** jobIds are UUIDs; reject anything else so a crafted id can't escape the prefix. */
 function relPathFor(jobId: string): string {
   if (!/^[a-zA-Z0-9-]{1,64}$/.test(jobId)) {
-    throw new Error(`invalid ingest job id: ${jobId}`);
+    throw new ClientInputError(`invalid ingest job id: ${jobId}`);
   }
   return `ingest-jobs/${jobId}.json`;
 }

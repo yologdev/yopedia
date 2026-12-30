@@ -10,12 +10,13 @@
 
 import { getStorage } from "./storage";
 import { rawRelPath } from "./wiki";
+import { ClientInputError } from "./errors";
 import { logger } from "./logger";
 
 /** jobIds are UUIDs; reject anything else so a crafted id can't escape the prefix. */
 function assertSafeJobId(jobId: string): void {
   if (!/^[a-zA-Z0-9-]{1,64}$/.test(jobId)) {
-    throw new Error(`invalid staging job id: ${jobId}`);
+    throw new ClientInputError(`invalid staging job id: ${jobId}`);
   }
 }
 

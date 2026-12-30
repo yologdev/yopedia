@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getPrincipal } from "@/lib/auth";
 import { getIngestJob, effectiveStatus } from "@/lib/ingest-jobs";
 import { wikiPageExists } from "@/lib/wiki";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { ClientInputError, safeErrorMessage } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -28,7 +28,7 @@ export async function GET(
     } catch (e) {
       // A malformed jobId (relPathFor throws) → 404; a real storage error must
       // NOT be masked as 404 — rethrow it to the 500 handler below.
-      if (/invalid ingest job id/i.test(getErrorMessage(e))) {
+      if (e instanceof ClientInputError) {
         return NextResponse.json({ error: "Not found" }, { status: 404 });
       }
       throw e;
