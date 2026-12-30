@@ -8,6 +8,7 @@
 
 import { listReadableWikiPages, tryReadWikiPageWithFrontmatter, withPageCache } from "./wiki";
 import type { Principal } from "./auth";
+import { ClientInputError } from "./errors";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -74,31 +75,31 @@ const DEFAULT_LIMIT = 50;
 export function validateQuery(query: DataviewQuery): void {
   if (query.filters) {
     if (!Array.isArray(query.filters)) {
-      throw new Error("filters must be an array");
+      throw new ClientInputError("filters must be an array");
     }
     for (const f of query.filters) {
       if (typeof f.field !== "string" || f.field.trim().length === 0) {
-        throw new Error("each filter must have a non-empty field name");
+        throw new ClientInputError("each filter must have a non-empty field name");
       }
       if (!VALID_OPS.has(f.op)) {
-        throw new Error(`unknown filter op: "${f.op}"`);
+        throw new ClientInputError(`unknown filter op: "${f.op}"`);
       }
       if (f.op !== "exists" && (f.value === undefined || f.value === null)) {
-        throw new Error(
+        throw new ClientInputError(
           `filter op "${f.op}" on field "${f.field}" requires a value`,
         );
       }
     }
   }
   if (query.sortOrder && query.sortOrder !== "asc" && query.sortOrder !== "desc") {
-    throw new Error(`invalid sortOrder: "${query.sortOrder}"`);
+    throw new ClientInputError(`invalid sortOrder: "${query.sortOrder}"`);
   }
   if (query.limit !== undefined) {
     if (typeof query.limit !== "number" || !Number.isFinite(query.limit) || query.limit < 1) {
-      throw new Error("limit must be a positive integer");
+      throw new ClientInputError("limit must be a positive integer");
     }
     if (query.limit > MAX_LIMIT) {
-      throw new Error(`limit exceeds maximum of ${MAX_LIMIT}`);
+      throw new ClientInputError(`limit exceeds maximum of ${MAX_LIMIT}`);
     }
   }
 }

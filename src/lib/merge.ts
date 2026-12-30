@@ -34,6 +34,7 @@ import { serializeFrontmatter, type Frontmatter } from "./frontmatter";
 import { writeWikiPageWithSideEffects, deleteWikiPage } from "./lifecycle";
 import { getBacklinkIndex } from "./backlink-index";
 import { escapeRegex } from "./links";
+import { ClientInputError } from "./errors";
 
 export interface MergePagesArgs {
   /** Slug of the page to absorb — deleted after the merge. */
@@ -124,7 +125,7 @@ async function repointBacklinks(
       // NOT an expected "no such page" — `readWikiPage` also collapses transient
       // storage faults to null. Abort rather than let the later hard-delete
       // strip an un-re-pointed link; `from` is left intact and the merge retries.
-      throw new Error(
+      throw new ClientInputError(
         `merge aborted: backlink source "${src}" could not be read while re-pointing links from "${fromSlug}" to "${intoSlug}"`,
       );
     }
@@ -158,18 +159,18 @@ export async function mergePages({
   bypassOwnerCheck = false,
 }: MergePagesArgs): Promise<MergePagesResult> {
   if (fromSlug === intoSlug) {
-    throw new Error("cannot merge a page into itself");
+    throw new ClientInputError("cannot merge a page into itself");
   }
   const from = await readWikiPageWithFrontmatter(fromSlug);
-  if (!from) throw new Error(`page not found: ${fromSlug}`);
+  if (!from) throw new ClientInputError(`page not found: ${fromSlug}`);
   const into = await readWikiPageWithFrontmatter(intoSlug);
-  if (!into) throw new Error(`page not found: ${intoSlug}`);
+  if (!into) throw new ClientInputError(`page not found: ${intoSlug}`);
 
   // Guard: the survivor must be a normal markdown page — reconciling into an
   // HTML/slides artifact would corrupt its markup.
   const intoType = asString(into.frontmatter.type);
   if (isArtifactType(intoType)) {
-    throw new Error(
+    throw new ClientInputError(
       `cannot merge into artifact page "${intoSlug}" (type=${intoType})`,
     );
   }
@@ -179,7 +180,7 @@ export async function mergePages({
     (!sameHumanOwner(actor, from.frontmatter.owner) ||
       !sameHumanOwner(actor, into.frontmatter.owner))
   ) {
-    throw new Error(
+    throw new ClientInputError(
       `merge requires the same owner for "${fromSlug}" and "${intoSlug}" (or a trusted caller)`,
     );
   }
@@ -187,7 +188,7 @@ export async function mergePages({
   const fromVisibility = asString(from.frontmatter.visibility) ?? "public";
   const intoVisibility = asString(into.frontmatter.visibility) ?? "public";
   if (fromVisibility !== "private" && intoVisibility === "private") {
-    throw new Error(
+    throw new ClientInputError(
       `cannot merge public page "${fromSlug}" into private page "${intoSlug}"`,
     );
   }
