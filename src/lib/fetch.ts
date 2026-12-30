@@ -176,7 +176,7 @@ export async function fetchUrlContent(
 
     const location = response.headers.get("location");
     if (!location) {
-      throw new Error(`Redirect (${response.status}) without Location header`);
+      throw new ClientInputError(`Redirect (${response.status}) without Location header`);
     }
 
     // Resolve relative redirects against the current URL
@@ -188,16 +188,16 @@ export async function fetchUrlContent(
     currentUrl = resolvedUrl;
 
     if (hop === MAX_REDIRECTS) {
-      throw new Error(`Too many redirects (max ${MAX_REDIRECTS})`);
+      throw new ClientInputError(`Too many redirects (max ${MAX_REDIRECTS})`);
     }
   }
 
   if (!response) {
-    throw new Error("No response received");
+    throw new ClientInputError("No response received");
   }
 
   if (!response.ok) {
-    throw new Error(
+    throw new ClientInputError(
       `Failed to fetch URL: ${response.status} ${response.statusText}`,
     );
   }
@@ -210,7 +210,7 @@ export async function fetchUrlContent(
     : null;
 
   if (mimeType && !ALLOWED_CONTENT_TYPES.includes(mimeType)) {
-    throw new Error(
+    throw new ClientInputError(
       `Unsupported content type: ${mimeType}. Only HTML and text content can be ingested.`,
     );
   }
@@ -239,7 +239,7 @@ export async function fetchUrlContent(
   // Check Content-Length header before reading body (early rejection)
   const contentLength = response.headers.get("content-length");
   if (contentLength && parseInt(contentLength, 10) > MAX_RESPONSE_SIZE) {
-    throw new Error(
+    throw new ClientInputError(
       `Content too large: ${contentLength} bytes (max ${MAX_RESPONSE_SIZE})`,
     );
   }
@@ -258,7 +258,7 @@ export async function fetchUrlContent(
       accumulated += decoder.decode(value, { stream: true });
       if (accumulated.length > MAX_RESPONSE_SIZE) {
         await reader.cancel();
-        throw new Error(
+        throw new ClientInputError(
           `Content too large (max ${MAX_RESPONSE_SIZE})`,
         );
       }
@@ -270,7 +270,7 @@ export async function fetchUrlContent(
     // Fallback: no streaming body available (e.g. in some test environments)
     body = await response.text();
     if (body.length > MAX_RESPONSE_SIZE) {
-      throw new Error(
+      throw new ClientInputError(
         `Content too large (max ${MAX_RESPONSE_SIZE})`,
       );
     }
@@ -299,7 +299,7 @@ export async function fetchUrlContent(
   }
 
   if (!content) {
-    throw new Error("No text content could be extracted from the URL");
+    throw new ClientInputError("No text content could be extracted from the URL");
   }
 
   // Truncate very long extracted text to a reasonable size for LLM processing

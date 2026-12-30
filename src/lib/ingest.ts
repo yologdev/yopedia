@@ -481,12 +481,12 @@ export async function reingest(
 ): Promise<IngestResult> {
   const page = await readWikiPageWithFrontmatter(slug);
   if (!page) {
-    throw new Error(`Cannot re-ingest: page "${slug}" not found`);
+    throw new ClientInputError(`Cannot re-ingest: page "${slug}" not found`);
   }
 
   const sourceUrl = page.frontmatter.source_url;
   if (typeof sourceUrl !== "string" || sourceUrl.trim() === "") {
-    throw new Error("Cannot re-ingest: no source URL recorded");
+    throw new ClientInputError("Cannot re-ingest: no source URL recorded");
   }
 
   // Re-fetch via the SAME routing as ingestUrl (YouTube transcript, X
@@ -1456,7 +1456,7 @@ async function synthesizeBody(title: string, content: string): Promise<Synthesis
   if (!notes) {
     // Every map call came back blank — surface a real failure rather than
     // reducing nothing into a hallucinated page.
-    throw new Error("synthesis produced no content from the source");
+    throw new ClientInputError("synthesis produced no content from the source");
   }
   const failed = partials.filter((p) => !p.trim()).length;
   const body = await callLLM(REDUCE_SYSTEM_PROMPT, notes, llmOptions);
@@ -1487,7 +1487,7 @@ export async function ingest(
   const rawSlug = slugify(effectiveTitle);
 
   if (rawSlug === "") {
-    throw new Error(
+    throw new ClientInputError(
       "Cannot ingest: no title was given and none could be derived from the content",
     );
   }
