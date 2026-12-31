@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { validateUrlSafety } from "../url-safety";
+import { ClientInputError } from "../errors";
 
 // ---------------------------------------------------------------------------
 // validateUrlSafety
@@ -201,5 +202,38 @@ describe("validateUrlSafety", () => {
     // either throw as invalid or resolve to "localhost" which we block.
     const url = "http://%6c%6f%63%61%6c%68%6f%73%74/path";
     expect(() => validateUrlSafety(url)).toThrow();
+  });
+
+  // -- ClientInputError type checks (#1231) --
+  it("throws ClientInputError (not plain Error) for blocked hostname", () => {
+    expect(() => validateUrlSafety("http://localhost/x")).toThrow(
+      ClientInputError,
+    );
+  });
+
+  it("throws ClientInputError for private IPv4", () => {
+    expect(() => validateUrlSafety("http://10.0.0.1/x")).toThrow(
+      ClientInputError,
+    );
+  });
+
+  it("throws ClientInputError for invalid URL", () => {
+    expect(() => validateUrlSafety("not-a-url")).toThrow(ClientInputError);
+  });
+
+  it("throws ClientInputError for disallowed scheme", () => {
+    expect(() => validateUrlSafety("ftp://example.com/file")).toThrow(
+      ClientInputError,
+    );
+  });
+
+  it("throws ClientInputError for private IPv6", () => {
+    expect(() => validateUrlSafety("http://[::1]")).toThrow(ClientInputError);
+  });
+
+  it("throws ClientInputError for blocked suffix", () => {
+    expect(() => validateUrlSafety("http://myhost.internal")).toThrow(
+      ClientInputError,
+    );
   });
 });

@@ -6,6 +6,7 @@
  */
 
 import net from "net";
+import { ClientInputError } from "./errors";
 import { logger } from "./logger";
 
 // ---------------------------------------------------------------------------
@@ -95,8 +96,8 @@ function isPrivateIPv6(ip: string): boolean {
  * Validate that a URL is safe to fetch — reject private/reserved addresses
  * and non-HTTP(S) schemes to prevent SSRF attacks.
  *
- * @throws Error if the URL targets a private/reserved address or uses a
- *   non-HTTP(S) scheme.
+ * @throws ClientInputError if the URL targets a private/reserved address or
+ *   uses a non-HTTP(S) scheme.
  */
 export function validateUrlSafety(url: string): void {
   let parsed: URL;
@@ -104,12 +105,12 @@ export function validateUrlSafety(url: string): void {
     parsed = new URL(url);
   } catch (err) {
     logger.warn("ingest", "URL parse failed:", err);
-    throw new Error("URL blocked: invalid URL");
+    throw new ClientInputError("URL blocked: invalid URL");
   }
 
   // Only allow http and https schemes
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-    throw new Error(
+    throw new ClientInputError(
       `URL blocked: scheme "${parsed.protocol.replace(":", "")}" is not allowed (only http/https)`,
     );
   }
@@ -123,7 +124,7 @@ export function validateUrlSafety(url: string): void {
 
   // Check exact blocked hostnames
   if (BLOCKED_HOSTNAMES.has(hostname)) {
-    throw new Error(
+    throw new ClientInputError(
       "URL blocked: hostname resolves to a private/reserved address",
     );
   }
@@ -131,7 +132,7 @@ export function validateUrlSafety(url: string): void {
   // Check blocked suffixes
   for (const suffix of BLOCKED_HOST_SUFFIXES) {
     if (hostname.endsWith(suffix)) {
-      throw new Error(
+      throw new ClientInputError(
         "URL blocked: hostname resolves to a private/reserved address",
       );
     }
@@ -140,12 +141,12 @@ export function validateUrlSafety(url: string): void {
   // If the hostname is a raw IP address, check private ranges
   const ipVersion = net.isIP(hostname);
   if (ipVersion === 4 && isPrivateIPv4(hostname)) {
-    throw new Error(
+    throw new ClientInputError(
       "URL blocked: hostname resolves to a private/reserved address",
     );
   }
   if (ipVersion === 6 && isPrivateIPv6(hostname)) {
-    throw new Error(
+    throw new ClientInputError(
       "URL blocked: hostname resolves to a private/reserved address",
     );
   }

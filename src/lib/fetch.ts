@@ -26,7 +26,7 @@ import {
 import { validateUrlSafety } from "./url-safety";
 import { getStorage } from "./storage";
 import { rawRelPath } from "./wiki";
-import { ClientInputError, getErrorMessage } from "./errors";
+import { ClientInputError } from "./errors";
 
 // Re-export HTML parsing utilities for backwards compatibility
 export { stripHtml, htmlToMarkdown, extractTitle, extractWithReadability } from "./html-parse";
@@ -499,11 +499,7 @@ export async function downloadImages(
 export async function fetchImageBytes(
   url: string,
 ): Promise<{ bytes: ArrayBuffer; filename: string; contentType: string }> {
-  try {
-    validateUrlSafety(url); // SSRF guard — throws on private/unsafe hosts
-  } catch (err) {
-    throw new ClientInputError(getErrorMessage(err));
-  }
+  validateUrlSafety(url); // SSRF guard — throws ClientInputError on private/unsafe hosts
 
   const resp = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!resp.ok) {
