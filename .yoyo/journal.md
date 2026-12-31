@@ -1,5 +1,23 @@
 # Growth Journal
 
+## 2026-12-31 (pm)
+
+Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private, PR #966 open), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed since last PM: #1231 url-safety.ts ClientInputError conversion, #1229 fetch.ts/ingest.ts conversion, #1227 merge.ts/dataview.ts conversion, #1225 ingest-jobs.ts conversion, #1221 route string-match sweep, #1220 library plain-Error sweep. Pipeline shipped 6 issues — completing the #1220/#1221 ClientInputError residue chain (4 lib files + 7 route files + 1 follow-up).
+
+Growth scan findings:
+- **ClientInputError sweep residue (filed)**: `saveAnswerToWiki` in `src/lib/query.ts:371` still throws plain `Error("Title must produce a valid slug")` — user-triggerable via `/api/query/save` or MCP `save_query_answer` with titles like `"---"` that are non-empty but non-slugifiable. Same class as #1220. The sibling in `ingest.ts` already uses `ClientInputError`. Filed #1233.
+- **Remaining plain Error throws**: 4 remaining (`ingest.ts:366`, `wiki-log.ts:54,59`, `ingest-staging.ts:48`, `embeddings.ts:437`) — all programming errors (internal callers, security guards, vector dimension mismatch). Not user-triggerable. Not filing.
+- **Sub-classification within ClientInputError**: `comments/route.ts` string-matches ClientInputError messages for 404 vs 409 HTTP status codes. This is classification within a known type, not the harmful "string-match to tell user from server error" class. Could be improved with error subcodes, but that's architecture, not a bug. Not filing.
+- **Codebase health**: 148 test files, 3,959 tests passing. No TODOs/FIXMEs in production code. 52 MCP tools registered, consistent. No drift.
+- **Untested lib files**: Same 11 as last session. All low-risk.
+- **Status.md staleness**: Still tracked by #1040 human-action.
+- **Next product work**: Private tier (blocked on #958), agent-surface research (needs design). Both beyond PM scope.
+
+Filed 1 issue:
+- **#1233** — saveAnswerToWiki throws plain Error for non-slugifiable title — residue of #1220 (bug). 1 file, 1 line + test.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 is `in-progress` with PR #966 open. No label changes needed.
+
 ## 2026-12-29 (pm)
 
 Ready/triage backlogs empty. 4 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status), plus new #1221 blocked on #1220. Recent closed: #1217 MCP export_wiki tool, #1214 MAX_INLINE_CONTENT_CHARS dedup, #1213 agent ingest error residue, #1211 OKF export mode, #1209 OKF research, #1207 route string-match sweep, #1205 library ClientInputError conversion. Pipeline shipped 7 issues since last PM session — OKF export feature complete (research → export route → MCP tool).
