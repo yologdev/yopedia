@@ -9,6 +9,7 @@ import {
   tryReadWikiPageWithFrontmatter,
 } from "./wiki";
 import { slugify } from "./slugify";
+import { ClientInputError } from "./errors";
 import { htmlToPlainText, stripHtmlFence } from "./html";
 import { bakeYoyoIllustrations } from "./illustration";
 import { extractSummary } from "./ingest";
@@ -368,7 +369,7 @@ export async function saveAnswerToWiki(
   author?: string,
 ): Promise<{ slug: string }> {
   if (!explicitSlug && !slugify(title)) {
-    throw new Error("Title must produce a valid slug");
+    throw new ClientInputError("Title cannot produce a valid page slug");
   }
 
   // Both `html` and `slides` answers are now HTML bodies (a slides answer is a

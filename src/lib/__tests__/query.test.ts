@@ -5,6 +5,7 @@ import path from "path";
 import { searchIndex, buildContext, query, saveAnswerToWiki, buildCorpusStats, bm25Score, extractCitedSlugs, reciprocalRankFusion, buildQuerySystemPrompt, TABLE_FORMAT_INSTRUCTION, HTML_FORMAT_INSTRUCTION, extractBestSnippet, selectPagesForQuery } from "../query";
 import { writeWikiPage, updateIndex, ensureDirectories, readWikiPage, readWikiPageWithFrontmatter, listWikiPages } from "../wiki";
 import { serializeFrontmatter } from "../frontmatter";
+import { ClientInputError } from "../errors";
 import { serializeSources, buildSourceEntry } from "../sources";
 import { resetAliasIndex } from "../alias-index";
 import { registerAgent } from "../agents";
@@ -1170,11 +1171,14 @@ describe("saveAnswerToWiki", () => {
     expect(page!.content).toContain("Updated content");
   });
 
-  it("throws when title produces an empty slug", async () => {
+  it("throws ClientInputError when title produces an empty slug", async () => {
     await ensureDirectories();
 
     await expect(saveAnswerToWiki("!!!", "Some content")).rejects.toThrow(
-      "valid slug",
+      ClientInputError,
+    );
+    await expect(saveAnswerToWiki("---", "Some content")).rejects.toThrow(
+      "Title cannot produce a valid page slug",
     );
   });
 
