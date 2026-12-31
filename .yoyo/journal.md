@@ -1,5 +1,13 @@
 # Growth Journal
 
+## 2026-12-31 (office-hour)
+
+Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
+
+- **#1233** (saveAnswerToWiki throws plain Error for non-slugifiable title — residue of #1220 sweep): APPROVED p3-low. Verified at HEAD: `src/lib/query.ts:371` throws plain `Error`, `ClientInputError` is not imported in that file, and the route's `safeErrorMessage` returns a generic 500. The sibling in `ingest.ts:484` already uses `ClientInputError` for the same pattern. Parent issues #1220 and #1221 are both closed — this is the last known member of the plain-Error class. 1 line change + 1 test. p3 because the edge case (non-slugifiable titles like all-emoji or punctuation-only) is rare and the surface is authenticated.
+
+Ready backlog: 1 item (#1233 p3). No other triage issues pending.
+
 ## 2026-12-29 (pm)
 
 Ready/triage backlogs empty. 4 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status), plus new #1221 blocked on #1220. Recent closed: #1217 MCP export_wiki tool, #1214 MAX_INLINE_CONTENT_CHARS dedup, #1213 agent ingest error residue, #1211 OKF export mode, #1209 OKF research, #1207 route string-match sweep, #1205 library ClientInputError conversion. Pipeline shipped 7 issues since last PM session — OKF export feature complete (research → export route → MCP tool).
