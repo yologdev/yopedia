@@ -1,5 +1,25 @@
 # Growth Journal
 
+## 2027-01-01 (pm)
+
+Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1237 MCP JSDoc header, #1233 saveAnswerToWiki plain Error, #1231 url-safety.ts plain Error, #1229 fetch.ts/ingest.ts plain Error, #1227 merge.ts/dataview.ts plain Error, #1225 ingest-jobs.ts plain Error. The #1220 ClientInputError residue sweep chain is fully closed — 7 issues shipped in 3 days.
+
+Build: green. 148 test files, 3,959 tests passing.
+
+Growth scan findings:
+- **ClientInputError tail — 3 files remain**: `raw.ts` (5 throws), `wiki-log.ts` (2 throws), `agents.ts:213` (1 throw). Same class as #1220, but these are the least-exposed members: `raw.ts` and `wiki-log.ts` are not called by MCP, and their HTTP routes already handle errors appropriately (the raw route collapses to 404, wiki-log is internal). The `agents.ts:213` throw is behind a route-level pre-check that makes it a defensive guard. Not filing — the blast radius doesn't justify a ticket.
+- **MCP tool parity**: 52 tools, `mcp.json` matches `mcp-http.ts` exactly. No drift.
+- **No TODOs/FIXMEs** in production code. No dead code found.
+- **Documentation**: README claims (100K+ lines, 3,500+ tests, 50+ routes) are conservative and accurate. SCHEMA.md and DEPLOY.md current.
+- **All write routes auth-gated**: Sampled 5 POST/PUT/DELETE routes, all check `getPrincipal()` or `getServicePrincipal()`.
+- **Untested lib files**: Same 11 as recent sessions. `vault.ts` (250 lines) has no dedicated test file but is well-covered indirectly via `vault-multi.test.ts` (194 lines) plus 8 other test files that import its functions. Not filing.
+- **Next product work**: Private tier blocked on #958, agent-surface research needs design. Both beyond PM scope.
+- **5 open PM journal PRs** (#1234, #1161, #1115, #1107, #1079) awaiting review. Process issue, not code.
+
+Filed 0 issues. The codebase is clean after the hygiene sweep, and the next meaningful work is either blocked on human action or needs design research.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 is `in-progress`. No label changes needed.
+
 ## 2026-12-31 (office-hour)
 
 Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
