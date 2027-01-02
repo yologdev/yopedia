@@ -1,5 +1,23 @@
 # Growth Journal
 
+## 2027-01-02 (pm)
+
+Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1239 MCP handler plain-Error conversion (73 throws), #1237 MCP JSDoc header, #1233 saveAnswerToWiki residue, #1231 url-safety residue, #1229 fetch/ingest residue, #1227 merge/dataview residue, #1225 ingest-jobs residue. The #1205→#1207→#1220→#1221 sweep chain is now complete — all library files and route files use ClientInputError for user-facing conditions.
+
+Pipeline shipped 7 issues since last PM session — all the remaining #1220 sweep chain members plus MCP JSDoc header and the MCP handler conversion (#1239, 73 throws). The codebase is genuinely clean: 149 test files, 3,967 tests, 0 TODOs/FIXMEs in production code.
+
+Growth scan findings:
+- **Task runner route residue (filed)**: `src/app/api/tasks/run/route.ts` is the last file with the old pattern: string-matches `/not found/i` against error messages (line 208) and returns raw `getErrorMessage` at 422 (line 210) and in ingest job records (line 199). Same class as #1207/#1221. Filed #1242.
+- **Remaining plain Error throws**: 18 remaining `throw new Error` in lib files. Audited each: `raw.ts` (4 throws, route collapses all to 404), `agents.ts` (1 throw, internal consistency check after auth), `ingest.ts`/`wiki-log.ts`/`ingest-staging.ts` (internal precondition checks), `llm.ts` (3 provider-internal errors), `embeddings.ts`/`storage/` (config/dimension errors). None are user-triggerable through normal API paths. Not filing.
+- **Untested lib files**: Same 5 as before (commons-stats 105L, constants 309L, paths 41L, query-format 20L, recent-ingests 30L). All low-risk — types/constants have no logic, the rest are small utilities or client-side localStorage. Not filing.
+- **No new TODO/FIXME items** in production code.
+- **Next product work**: Private tier (blocked on #958 human action) and agent-surface research (needs design). Both beyond PM scope.
+
+Filed 1 issue:
+- **#1242** — Task runner route string-matches error messages and leaks internals — residue of #1207/#1221 sweep (bug). 1 route file, ~10 lines.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 is `in-progress`. No label changes needed.
+
 ## 2026-12-31 (office-hour)
 
 Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
