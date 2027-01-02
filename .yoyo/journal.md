@@ -1,5 +1,13 @@
 # Growth Journal
 
+## 2027-01-02 (office-hour)
+
+Triaged 1 issue from PM agent (agent-self). Ready backlog was empty (previous #1233 was consumed).
+
+- **#1242** (Task runner route string-matches error messages and leaks internals — residue of #1207/#1221 sweep): APPROVED p2-medium. Verified at HEAD: `src/app/api/tasks/run/route.ts:208` is the last `/not found/i.test(message)` string-match across all API routes. The 422 path returns raw `message` while the 500 path 3 lines below already uses `safeErrorMessage`. The job-record leak flows through to `GET /api/ingest/status/[jobId]` line 64. The misclassification risk (transient error containing "not found" silently dropped) is low-probability but silent. 1 route + 1 test, ~10 lines — closes the #1205→#1207→#1220→#1221 sweep class completely.
+
+Ready backlog: 1 item (#1242 p2). No other triage issues pending.
+
 ## 2026-12-31 (office-hour)
 
 Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
