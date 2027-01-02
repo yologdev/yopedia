@@ -15,6 +15,7 @@
 // block arrays — throws. This is by design.
 
 import { logger } from "@/lib/logger";
+import { ClientInputError } from "@/lib/errors";
 
 /** A parsed frontmatter object. Values are strings, string arrays, numbers, or booleans. */
 export interface Frontmatter {
@@ -349,7 +350,7 @@ function splitInlineArray(inner: string): string[] {
     buf += ch;
   }
   if (quote) {
-    throw new Error("Invalid frontmatter: unterminated quoted string in array");
+    throw new ClientInputError("Invalid frontmatter: unterminated quoted string in array");
   }
   // Allow a trailing empty element only when the input was entirely empty
   // (i.e. `[]`); otherwise push the last accumulated buffer.
@@ -387,7 +388,7 @@ export function parseFrontmatter(content: string): ParsedPage {
   // Find the closing `---` line (must be on its own line).
   const closeMatch = rest.match(/^---\s*$/m);
   if (!closeMatch || closeMatch.index === undefined) {
-    throw new Error("Invalid frontmatter: missing closing `---` delimiter");
+    throw new ClientInputError("Invalid frontmatter: missing closing `---` delimiter");
   }
   const yamlBlock = rest.slice(0, closeMatch.index);
   // Body starts after the closing delimiter line.
@@ -409,25 +410,25 @@ export function parseFrontmatter(content: string): ParsedPage {
     // Reject block scalars and block arrays upfront — they start with `- ` or
     // have indented continuation.
     if (/^\s+\S/.test(line)) {
-      throw new Error(
+      throw new ClientInputError(
         `Invalid frontmatter: indented/nested values are not supported ("${line.trim()}")`,
       );
     }
     if (line.trimStart().startsWith("- ")) {
-      throw new Error(
+      throw new ClientInputError(
         "Invalid frontmatter: block arrays (`- item`) are not supported",
       );
     }
 
     const colonIdx = line.indexOf(":");
     if (colonIdx === -1) {
-      throw new Error(`Invalid frontmatter: missing \`:\` in line "${line}"`);
+      throw new ClientInputError(`Invalid frontmatter: missing \`:\` in line "${line}"`);
     }
     const key = line.slice(0, colonIdx).trim();
     const valueRaw = line.slice(colonIdx + 1).trim();
 
     if (key === "") {
-      throw new Error(`Invalid frontmatter: empty key in line "${line}"`);
+      throw new ClientInputError(`Invalid frontmatter: empty key in line "${line}"`);
     }
 
     // Reject block scalars and empty-value-with-children (nested objects).
@@ -436,12 +437,12 @@ export function parseFrontmatter(content: string): ParsedPage {
       // block scalar — both unsupported.
       const next = lines[i + 1];
       if (next !== undefined && /^\s+\S/.test(next)) {
-        throw new Error(
+        throw new ClientInputError(
           "Invalid frontmatter: nested objects and block scalars are not supported",
         );
       }
       if (valueRaw === "|" || valueRaw === ">") {
-        throw new Error(
+        throw new ClientInputError(
           "Invalid frontmatter: block scalars (`|`, `>`) are not supported",
         );
       }
@@ -452,7 +453,7 @@ export function parseFrontmatter(content: string): ParsedPage {
 
     // Reject YAML anchors/aliases.
     if (valueRaw.startsWith("&") || valueRaw.startsWith("*")) {
-      throw new Error(
+      throw new ClientInputError(
         "Invalid frontmatter: YAML anchors and aliases are not supported",
       );
     }
@@ -460,7 +461,7 @@ export function parseFrontmatter(content: string): ParsedPage {
     // Inline array?
     if (valueRaw.startsWith("[")) {
       if (!valueRaw.endsWith("]")) {
-        throw new Error(
+        throw new ClientInputError(
           `Invalid frontmatter: malformed inline array in line "${line}"`,
         );
       }

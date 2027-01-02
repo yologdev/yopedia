@@ -162,10 +162,10 @@ export async function handleReadPage(args: {
 }> {
   const page = await readWikiPageWithFrontmatter(args.slug);
   if (!page) {
-    throw new Error(`Page not found: ${args.slug}`);
+    throw new ClientInputError(`Page not found: ${args.slug}`);
   }
   if (!canReadFrontmatter(page.frontmatter, null)) {
-    throw new Error(`Page not found: ${args.slug}`);
+    throw new ClientInputError(`Page not found: ${args.slug}`);
   }
   return {
     slug: page.slug,
@@ -252,7 +252,7 @@ export async function handleCreatePage(args: {
 
   // Content-length guard — reject before any processing or storage I/O.
   if (args.content.length > MAX_CONTENT_LENGTH) {
-    throw new Error(
+    throw new ClientInputError(
       `Content too large: ${args.content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the page.`,
     );
   }
@@ -260,7 +260,7 @@ export async function handleCreatePage(args: {
   // Check for conflicts
   const existing = await readWikiPage(args.slug);
   if (existing) {
-    throw new Error(`Page already exists: ${args.slug}`);
+    throw new ClientInputError(`Page already exists: ${args.slug}`);
   }
 
   // Strip any frontmatter the caller included in content to avoid double
@@ -318,14 +318,14 @@ export async function handleUpdatePage(args: {
 }): Promise<{ slug: string; title: string; updated: true }> {
   // Content-length guard — reject before any processing or storage I/O.
   if (args.content.length > MAX_CONTENT_LENGTH) {
-    throw new Error(
+    throw new ClientInputError(
       `Content too large: ${args.content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the page.`,
     );
   }
 
   const existingPage = await readWikiPageWithFrontmatter(args.slug);
   if (!existingPage) {
-    throw new Error(`Page not found: ${args.slug}`);
+    throw new ClientInputError(`Page not found: ${args.slug}`);
   }
 
   // Realm-aware write ACL — mirrors the REST surface at PUT /api/wiki/[slug].
@@ -339,9 +339,9 @@ export async function handleUpdatePage(args: {
       : { id: "service:mcp", handle: args.author ?? "system" };
   if (!canWriteFrontmatter(existingPage.frontmatter, principal, "body")) {
     if (canReadFrontmatter(existingPage.frontmatter, principal)) {
-      throw new Error("You don't have permission to edit this page.");
+      throw new ClientInputError("You don't have permission to edit this page.");
     }
-    throw new Error(`Page not found: ${args.slug}`);
+    throw new ClientInputError(`Page not found: ${args.slug}`);
   }
 
   // Strip any frontmatter the caller included in content to avoid double
@@ -435,13 +435,13 @@ export async function handleDeletePage(args: {
       : { id: "service:mcp", handle: args.author ?? "system" };
   const existing = await readWikiPageWithFrontmatter(args.slug);
   if (!existing) {
-    throw new Error(`page not found: ${args.slug}`);
+    throw new ClientInputError(`page not found: ${args.slug}`);
   }
   if (!canWriteFrontmatter(existing.frontmatter, principal, "delete")) {
     if (canReadFrontmatter(existing.frontmatter, principal)) {
-      throw new Error("You don't have permission to delete this page.");
+      throw new ClientInputError("You don't have permission to delete this page.");
     }
-    throw new Error(`page not found: ${args.slug}`);
+    throw new ClientInputError(`page not found: ${args.slug}`);
   }
   return deleteWikiPage(args.slug, args.author);
 }
@@ -480,7 +480,7 @@ export async function handleIngestUrl(args: {
   | { queued: true; jobId: string; slug?: string }
 > {
   if (!isUrl(args.url)) {
-    throw new Error(
+    throw new ClientInputError(
       `Invalid URL: "${args.url}" — must start with http:// or https://`,
     );
   }
@@ -557,7 +557,7 @@ export async function handleBatchIngest(args: {
 
   // Enforce batch size limit
   if (urls.length > MAX_BATCH_URLS) {
-    throw new Error(
+    throw new ClientInputError(
       `Too many URLs: ${urls.length} exceeds the maximum batch size of ${MAX_BATCH_URLS}`,
     );
   }
@@ -621,11 +621,11 @@ export async function handleIngestText(args: {
   | { queued: true; jobId: string; slug?: string }
 > {
   if (!args.content || args.content.trim().length === 0) {
-    throw new Error("content is required and must be non-empty");
+    throw new ClientInputError("content is required and must be non-empty");
   }
 
   if (args.content.length > MAX_CONTENT_LENGTH) {
-    throw new Error(
+    throw new ClientInputError(
       `Text content too large: ${args.content.length.toLocaleString()} chars exceeds the ${MAX_CONTENT_LENGTH.toLocaleString()} char limit. Please shorten the input.`,
     );
   }
@@ -702,15 +702,15 @@ export async function handleIngestXMention(args: {
   | { queued: true; jobId: string; slug?: string }
 > {
   if (!args.url || args.url.trim().length === 0) {
-    throw new Error("url is required and must be a non-empty string");
+    throw new ClientInputError("url is required and must be a non-empty string");
   }
 
   if (!X_URL_PATTERN.test(args.url.trim())) {
-    throw new Error("url must be an x.com or twitter.com URL");
+    throw new ClientInputError("url must be an x.com or twitter.com URL");
   }
 
   if (!args.triggered_by || args.triggered_by.trim().length === 0) {
-    throw new Error("triggered_by is required and must be a non-empty string");
+    throw new ClientInputError("triggered_by is required and must be a non-empty string");
   }
 
   const effectiveOwner = args.owner?.trim() || args.triggered_by.trim();
@@ -782,7 +782,7 @@ export async function handleIngestPdf(args: {
   | { queued: true; jobId: string; slug?: string }
 > {
   if (!args.pdf_url || !isUrl(args.pdf_url.trim())) {
-    throw new Error(
+    throw new ClientInputError(
       `Invalid URL: "${args.pdf_url}" — must start with http:// or https://`,
     );
   }
@@ -854,7 +854,7 @@ export async function handleIngestImage(args: {
   | { queued: true; jobId: string; slug?: string }
 > {
   if (!args.url || !isUrl(args.url.trim())) {
-    throw new Error(
+    throw new ClientInputError(
       `Invalid URL: "${args.url}" — must start with http:// or https://`,
     );
   }
@@ -942,10 +942,10 @@ export async function handleSaveQueryAnswer(args: {
   vaultId?: string | undefined;
 }): Promise<{ slug: string; success: boolean }> {
   if (!args.question || args.question.trim().length === 0) {
-    throw new Error("question is required and must be non-empty");
+    throw new ClientInputError("question is required and must be non-empty");
   }
   if (!args.answer || args.answer.trim().length === 0) {
-    throw new Error("answer is required and must be non-empty");
+    throw new ClientInputError("answer is required and must be non-empty");
   }
 
   const owner = args.owner?.trim() || undefined;
@@ -1315,7 +1315,7 @@ export async function handleVaultCurate(args: {
   // Validate slug exists and is a commons page
   const page = await readWikiPageWithFrontmatter(args.slug);
   if (!page) {
-    throw new Error(`Page not found: ${args.slug}`);
+    throw new ClientInputError(`Page not found: ${args.slug}`);
   }
   if (
     !isVaultEligible({
@@ -1329,7 +1329,7 @@ export async function handleVaultCurate(args: {
           : undefined,
     })
   ) {
-    throw new Error(
+    throw new ClientInputError(
       "Only public, non-agent pages can be curated into a vault.",
     );
   }
@@ -1434,7 +1434,7 @@ export async function handleVaultCreate(args: {
   if (vis === "private") {
     const allowed = await canSetPrivate({ id: `mcp:${args.owner}`, handle: args.owner });
     if (!allowed) {
-      throw new Error("Creating a private vault requires a paid plan.");
+      throw new ClientInputError("Creating a private vault requires a paid plan.");
     }
   }
   const vault = await createVault(args.owner, args.name, vis);
@@ -1447,7 +1447,7 @@ export async function handleVaultRename(args: {
 }): Promise<{ renamed: true; vault_id: string; name: string }> {
   const existing = await getVault(args.vault_id);
   if (!existing) {
-    throw new Error(`Vault not found: ${args.vault_id}`);
+    throw new ClientInputError(`Vault not found: ${args.vault_id}`);
   }
   await renameVault(args.vault_id, args.name);
   return { renamed: true, vault_id: args.vault_id, name: args.name };
@@ -1458,7 +1458,7 @@ export async function handleVaultDelete(args: {
 }): Promise<{ deleted: true; vault_id: string }> {
   const existing = await getVault(args.vault_id);
   if (!existing) {
-    throw new Error(`Vault not found: ${args.vault_id}`);
+    throw new ClientInputError(`Vault not found: ${args.vault_id}`);
   }
   await deleteVault(args.vault_id);
   return { deleted: true, vault_id: args.vault_id };
@@ -1478,7 +1478,7 @@ export async function handleLintWiki(args: {
   if (args.checks) {
     const invalid = args.checks.filter((c) => !VALID_CHECK_TYPES.has(c));
     if (invalid.length > 0) {
-      throw new Error(
+      throw new ClientInputError(
         `Invalid check type(s): ${invalid.join(", ")}. Valid types: ${ALL_CHECK_TYPES.join(", ")}`,
       );
     }
@@ -1487,7 +1487,7 @@ export async function handleLintWiki(args: {
   // Validate minSeverity if provided
   const validSeverities = new Set(["error", "warning", "info"]);
   if (args.minSeverity !== undefined && !validSeverities.has(args.minSeverity)) {
-    throw new Error(
+    throw new ClientInputError(
       `Invalid minSeverity: "${args.minSeverity}". Valid values: error, warning, info`,
     );
   }
@@ -1554,10 +1554,10 @@ export async function handleReadDiscussion(args: {
   comments: { id: string; author: string; created: string; body: string; parentId: string | null }[];
 }> {
   if (!args.pageSlug) {
-    throw new Error("pageSlug is required");
+    throw new ClientInputError("pageSlug is required");
   }
   if (typeof args.threadIndex !== "number" || !Number.isInteger(args.threadIndex) || args.threadIndex < 0) {
-    throw new Error("threadIndex must be a non-negative integer");
+    throw new ClientInputError("threadIndex must be a non-negative integer");
   }
   const thread = await getThread(args.pageSlug, args.threadIndex);
   if (!thread) {
@@ -1587,22 +1587,22 @@ export async function handleCreateDiscussion(args: {
   author: string;
 }): Promise<TalkThread> {
   if (!args.pageSlug) {
-    throw new Error("pageSlug is required");
+    throw new ClientInputError("pageSlug is required");
   }
   if (!args.title || !args.title.trim()) {
-    throw new Error("title must be a non-empty string");
+    throw new ClientInputError("title must be a non-empty string");
   }
   if (args.title.trim().length > MAX_THREAD_TITLE_LENGTH) {
-    throw new Error(`title must be at most ${MAX_THREAD_TITLE_LENGTH} characters`);
+    throw new ClientInputError(`title must be at most ${MAX_THREAD_TITLE_LENGTH} characters`);
   }
   if (!args.body || !args.body.trim()) {
-    throw new Error("body must be a non-empty string");
+    throw new ClientInputError("body must be a non-empty string");
   }
   if (args.body.trim().length > MAX_COMMENT_LENGTH) {
-    throw new Error(`body must be at most ${MAX_COMMENT_LENGTH} characters`);
+    throw new ClientInputError(`body must be at most ${MAX_COMMENT_LENGTH} characters`);
   }
   if (!args.author || !args.author.trim()) {
-    throw new Error("author must be a non-empty string");
+    throw new ClientInputError("author must be a non-empty string");
   }
   return createThread(args.pageSlug, args.title.trim(), args.author.trim(), args.body.trim());
 }
@@ -1613,16 +1613,16 @@ export async function handleResolveDiscussion(args: {
   resolution: "open" | "resolved" | "wontfix";
 }): Promise<TalkThread> {
   if (!args.pageSlug) {
-    throw new Error("pageSlug is required");
+    throw new ClientInputError("pageSlug is required");
   }
   if (args.threadIndex === undefined || args.threadIndex === null) {
-    throw new Error("threadIndex is required");
+    throw new ClientInputError("threadIndex is required");
   }
   if (!args.resolution) {
-    throw new Error("resolution is required");
+    throw new ClientInputError("resolution is required");
   }
   if (args.resolution !== "open" && args.resolution !== "resolved" && args.resolution !== "wontfix") {
-    throw new Error(
+    throw new ClientInputError(
       `Invalid resolution: "${args.resolution}". Must be "open", "resolved", or "wontfix"`,
     );
   }
@@ -1637,19 +1637,19 @@ export async function handleAddComment(args: {
   parentId?: string | undefined;
 }): Promise<TalkComment> {
   if (!args.pageSlug) {
-    throw new Error("pageSlug is required");
+    throw new ClientInputError("pageSlug is required");
   }
   if (args.threadIndex === undefined || args.threadIndex === null) {
-    throw new Error("threadIndex is required");
+    throw new ClientInputError("threadIndex is required");
   }
   if (!args.content || !args.content.trim()) {
-    throw new Error("content must be a non-empty string");
+    throw new ClientInputError("content must be a non-empty string");
   }
   if (args.content.trim().length > MAX_COMMENT_LENGTH) {
-    throw new Error(`content must be at most ${MAX_COMMENT_LENGTH} characters`);
+    throw new ClientInputError(`content must be at most ${MAX_COMMENT_LENGTH} characters`);
   }
   if (!args.author || !args.author.trim()) {
-    throw new Error("author must be a non-empty string");
+    throw new ClientInputError("author must be a non-empty string");
   }
   return addComment(args.pageSlug, args.threadIndex, args.author.trim(), args.content.trim(), args.parentId);
 }
@@ -1664,10 +1664,10 @@ export async function handleReconcilePage(args: {
   author?: string | undefined;
 }): Promise<ReconcileFromTalkResult> {
   if (!args.pageSlug) {
-    throw new Error("pageSlug is required");
+    throw new ClientInputError("pageSlug is required");
   }
   if (args.threadIndex === undefined || args.threadIndex === null) {
-    throw new Error("threadIndex is required");
+    throw new ClientInputError("threadIndex is required");
   }
   return reconcileFromTalk(args.pageSlug, args.threadIndex, {
     author: args.author || undefined,
@@ -1683,7 +1683,7 @@ export async function handleReingest(args: {
   author?: string;
 }): Promise<IngestResult> {
   if (!args.slug) {
-    throw new Error("slug is required");
+    throw new ClientInputError("slug is required");
   }
   const opts = args.author
     ? { author: args.author, triggeredBy: args.author }
@@ -1770,14 +1770,14 @@ export async function handleListRevisions(args: {
   limit?: number;
 }): Promise<{ slug: string; revisions: Revision[]; total: number }> {
   if (!args.slug) {
-    throw new Error("slug is required");
+    throw new ClientInputError("slug is required");
   }
   validateSlug(args.slug);
 
   // Verify the page exists before listing revisions.
   const page = await readWikiPageWithFrontmatter(args.slug);
   if (!page) {
-    throw new Error(`page not found: ${args.slug}`);
+    throw new ClientInputError(`page not found: ${args.slug}`);
   }
 
   const offset = Math.max(0, args.offset ?? 0);
@@ -1794,25 +1794,25 @@ export async function handleReadRevision(args: {
   timestamp: number;
 }): Promise<{ slug: string; timestamp: number; content: string; revision: Revision }> {
   if (!args.slug) {
-    throw new Error("slug is required");
+    throw new ClientInputError("slug is required");
   }
   validateSlug(args.slug);
 
   if (typeof args.timestamp !== "number" || !Number.isFinite(args.timestamp) || args.timestamp <= 0) {
-    throw new Error("timestamp must be a positive number");
+    throw new ClientInputError("timestamp must be a positive number");
   }
 
   // Verify the page exists.
   const page = await readWikiPageWithFrontmatter(args.slug);
   if (!page) {
-    throw new Error(`page not found: ${args.slug}`);
+    throw new ClientInputError(`page not found: ${args.slug}`);
   }
 
   const owner = typeof page.frontmatter.owner === "string" ? page.frontmatter.owner : undefined;
   const tenant = tenantForOwner(owner);
   const content = await readRevision(args.slug, args.timestamp, tenant);
   if (content === null) {
-    throw new Error(`revision not found: ${args.timestamp}`);
+    throw new ClientInputError(`revision not found: ${args.timestamp}`);
   }
 
   // Read optional author/reason sidecar.
@@ -1839,7 +1839,7 @@ export async function handleRevertRevision(args: {
   author?: string;
 }): Promise<{ slug: string; updatedSlugs: string[] }> {
   if (!args.slug) {
-    throw new Error("slug is required");
+    throw new ClientInputError("slug is required");
   }
   validateSlug(args.slug);
 
@@ -1848,19 +1848,19 @@ export async function handleRevertRevision(args: {
     !Number.isFinite(args.timestamp) ||
     args.timestamp <= 0
   ) {
-    throw new Error("timestamp must be a positive number");
+    throw new ClientInputError("timestamp must be a positive number");
   }
 
   const existing = await readWikiPageWithFrontmatter(args.slug);
   if (!existing) {
-    throw new Error(`page not found: ${args.slug}`);
+    throw new ClientInputError(`page not found: ${args.slug}`);
   }
 
   const revertOwner = typeof existing.frontmatter.owner === "string" ? existing.frontmatter.owner : undefined;
   const revertTenant = tenantForOwner(revertOwner);
   const revisionContent = await readRevision(args.slug, args.timestamp, revertTenant);
   if (revisionContent === null) {
-    throw new Error(`revision not found: ${args.timestamp}`);
+    throw new ClientInputError(`revision not found: ${args.timestamp}`);
   }
 
   const title = extractTitle(revisionContent, existing.title);
@@ -1900,7 +1900,7 @@ export async function handleDiffRevisions(args: {
   timestampB: number;
 }): Promise<DiffResult> {
   if (!args.slug) {
-    throw new Error("slug is required");
+    throw new ClientInputError("slug is required");
   }
   validateSlug(args.slug);
 
@@ -1909,20 +1909,20 @@ export async function handleDiffRevisions(args: {
     !Number.isFinite(args.timestampA) ||
     args.timestampA <= 0
   ) {
-    throw new Error("timestampA must be a positive number");
+    throw new ClientInputError("timestampA must be a positive number");
   }
   if (
     typeof args.timestampB !== "number" ||
     !Number.isFinite(args.timestampB) ||
     args.timestampB <= 0
   ) {
-    throw new Error("timestampB must be a positive number");
+    throw new ClientInputError("timestampB must be a positive number");
   }
 
   // Verify the page exists (resolve tenant).
   const page = await readWikiPageWithFrontmatter(args.slug);
   if (!page) {
-    throw new Error(`page not found: ${args.slug}`);
+    throw new ClientInputError(`page not found: ${args.slug}`);
   }
 
   const owner = typeof page.frontmatter.owner === "string" ? page.frontmatter.owner : undefined;
