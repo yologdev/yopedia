@@ -7,7 +7,7 @@ import { fixLintIssue } from "@/lib/lint-fix";
 import { updateIngestJob } from "@/lib/ingest-jobs";
 import { readStagedBytes, readStagedText, deleteStaged } from "@/lib/ingest-staging";
 import { agentIdFor, addAgentLearningPage, DEFAULT_AGENT_NAME } from "@/lib/agents";
-import { getErrorMessage, safeErrorMessage } from "@/lib/errors";
+import { getErrorMessage, safeErrorMessage, ClientInputError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { addToVault } from "@/lib/vault";
 
@@ -195,7 +195,7 @@ export async function POST(req: Request) {
     // status mapping below.
     if (task.kind === "ingest" && task.jobId) {
       try {
-        await updateIngestJob(task.jobId, { status: "failed", error: message });
+        await updateIngestJob(task.jobId, { status: "failed", error: safeErrorMessage(err) });
       } catch (writeErr) {
         logger.error(
           "tasks",
@@ -205,9 +205,9 @@ export async function POST(req: Request) {
       }
     }
     // A missing page/thread is permanent → poison (4xx), don't retry forever.
-    if (/not found/i.test(message)) {
+    if (err instanceof ClientInputError) {
       logger.warn("tasks", `task "${task.kind}" permanently failed: ${message}`);
-      return NextResponse.json({ error: message }, { status: 422 });
+      return NextResponse.json({ error: safeErrorMessage(err) }, { status: 422 });
     }
     // Otherwise transient (LLM hiccup, lock contention) → retry.
     logger.error("tasks", `task "${task.kind}" failed`, err);

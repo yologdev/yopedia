@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { ClientInputError } from "@/lib/errors";
 
 vi.mock("@/lib/auth", () => ({ getServicePrincipal: vi.fn() }));
 vi.mock("@/lib/reconcile", () => ({ reconcileFromTalk: vi.fn() }));
@@ -298,7 +299,7 @@ describe("POST /api/tasks/run", () => {
     // The tracked job is recorded failed.
     expect(mockedUpdateJob).toHaveBeenCalledWith("job-x", {
       status: "failed",
-      error: "R2 read flaked",
+      error: "An unexpected error occurred",
     });
   });
 
@@ -371,7 +372,7 @@ describe("POST /api/tasks/run", () => {
     expect(mockedUpdateJob).toHaveBeenNthCalledWith(1, "job-2", { status: "processing" });
     expect(mockedUpdateJob).toHaveBeenNthCalledWith(2, "job-2", {
       status: "failed",
-      error: "LLM timeout",
+      error: "An unexpected error occurred",
     });
   });
 
@@ -382,12 +383,44 @@ describe("POST /api/tasks/run", () => {
     expect(mockedUpdateJob).not.toHaveBeenCalled();
   });
 
-  it("maps a 'not found' failure to 422 (poison), other failures to 500 (retry)", async () => {
-    mockedReconcile.mockRejectedValueOnce(new Error('page "x" not found'));
+  it("maps a ClientInputError to 422 (poison), other failures to 500 (retry)", async () => {
+    mockedReconcile.mockRejectedValueOnce(new ClientInputError('page "x" not found'));
     expect((await run({ kind: "reconcile", slug: "x", threadIndex: 0 })).status).toBe(422);
 
     mockedReconcile.mockRejectedValueOnce(new Error("LLM timeout"));
     expect((await run({ kind: "reconcile", slug: "x", threadIndex: 0 })).status).toBe(500);
+  });
+
+  it("does not leak internal error details in 500 responses", async () => {
+    mockedReconcile.mockRejectedValueOnce(new Error("ECONNREFUSED 10.0.0.1:5432"));
+    const res = await run({ kind: "reconcile", slug: "x", threadIndex: 0 });
+    expect(res.status).toBe(500);
+    const body = await res.json();
+    expect(body.error).toBe("An unexpected error occurred");
+    expect(body.error).not.toContain("ECONNREFUSED");
+  });
+
+  it("does not leak internal error details in 422 responses", async () => {
+    mockedReconcile.mockRejectedValueOnce(new ClientInputError('page "x" not found'));
+    const res = await run({ kind: "reconcile", slug: "x", threadIndex: 0 });
+    expect(res.status).toBe(422);
+    const body = await res.json();
+    // ClientInputError messages are safe (user-facing), so they are surfaced
+    expect(body.error).toBe('page "x" not found');
+  });
+
+  it("does not leak internal error details in job failure records", async () => {
+    mockedIngestUrl.mockRejectedValueOnce(new Error("ECONNREFUSED 10.0.0.1:5432"));
+    await run({
+      kind: "ingest",
+      url: "https://example.com",
+      owner: "alice",
+      jobId: "job-leak",
+    });
+    expect(mockedUpdateJob).toHaveBeenCalledWith("job-leak", {
+      status: "failed",
+      error: "An unexpected error occurred",
+    });
   });
 
   it("files into vault when ingest task carries vaultId", async () => {
