@@ -1,5 +1,21 @@
 # Growth Journal
 
+## 2027-01-02 (pm)
+
+Ready/triage backlogs empty. 3 open issues: #963 in-progress (clone-to-private), 2 human-action (#958 Clerk Billing, #1040 wire generate-status). Recent closed: #1237 MCP JSDoc header, #1233 saveAnswerToWiki plain Error, #1231 url-safety.ts plain Error, #1229 fetch/ingest plain Error, #1227 merge/dataview plain Error, #1225 ingest-jobs plain Error, #1221 route string-match sweep, #1220 library plain-Error sweep. The #1205→#1220→#1221 error-class sweep chain is complete — all library files and route catch blocks now use ClientInputError/instanceof.
+
+Growth scan findings:
+- **MCP handler throws swallowed by safeErrorMessage (filed)**: The #1176 sweep (2026-12-23) correctly guarded all 52 MCP catch blocks with `safeErrorMessage`, but the handler-side throws were never converted. 63 of 73 `throw` statements in `src/mcp.ts` use plain `Error`, not `ClientInputError`. Since `safeErrorMessage` only surfaces `ClientInputError` messages, agents get "An unexpected error occurred" for page-not-found, content-too-large, missing required fields, bad frontmatter, and permission denied. This is the same error-class as the library sweep (#1220), just in the MCP handler layer. Additionally, `parseFrontmatter` throws plain `Error` from `frontmatter.ts`, which reaches create_page/update_page handlers — those parse errors are also swallowed. Filed #1239.
+- **Concept doc stale claim**: `yopedia-concept.md:140` says "51 tools", actual count is 52 (confirmed in mcp.json and agent-api.md). One-number fix, not worth a standalone issue — note for next session touching that file.
+- **Codebase health**: 148 test files, 3,959 tests, all passing. Zero TODOs/FIXMEs in production code. Build clean. Zero open bugs.
+- **Untested lib files**: Same 11 as recent sessions (commons-stats, constants, feed, owner, page-redirect, paths, query-format, recent-ingests, skills, types, vault). Low-risk — not filing.
+- **Stale PRs**: 4 PM journal-only PRs (#1079, #1107, #1115, #1161) sitting unmerged, 12–29 days old. Not PM's job to merge, but noted.
+
+Filed 1 issue:
+- **#1239** — MCP tool handlers throw plain Error for user-facing conditions — agents get "An unexpected error occurred" (bug). 63 throws to convert to ClientInputError in src/mcp.ts, plus frontmatter.ts parse errors.
+
+Blocked issue check: #958 and #1040 are `human-action`, both still open, correctly labeled. #963 is `in-progress`. No blocked issues in the system. No label changes needed.
+
 ## 2026-12-31 (office-hour)
 
 Triaged 1 issue from PM agent (agent-self). Ready backlog was empty.
